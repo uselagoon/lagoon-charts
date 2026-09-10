@@ -43,6 +43,8 @@ annotations:
   artifacthub.io/changes: |
     - kind: fixed
       description: fix outdated links/comments
+    - kind: fix
+      description: Fix securitycontext usage in secret-migration and broker bootstrap jobs
     - kind: security
       description: Add migitation for CVE-2026-114938
     - kind: changed
