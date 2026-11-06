@@ -1,0 +1,34 @@
+{{- if .Values.lagoonVarEncryptionKeyPrevious }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+  labels:
+    {{- include "lagoon-core.api.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "-3"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        {{- include "lagoon-core.api.selectorLabels" . | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        {{- toYaml (coalesce .Values.api.podSecurityContext .Values.podSecurityContext) | nindent 8 }}
+      containers:
+        - name: api-key-rotation
+          securityContext:
+            {{- toYaml .Values.api.securityContext | nindent 12 }}
+          image: {{ .Values.api.image.repository }}:{{ coalesce .Values.api.image.tag .Values.imageTag .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: ["node", "-r", "dotenv-extended/config", "dist/helpers/rotate-envvar-key.js"]
+          envFrom:
+            - secretRef:
+                name: {{ include "lagoon-core.api.fullname" . }}
+            - secretRef:
+                name: {{ include "lagoon-core.apiDB.fullname" . }}
+{{- end }}
