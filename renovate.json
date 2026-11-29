@@ -1,67 +1,90 @@
 {
-   "$schema":"https://docs.renovatebot.com/renovate-schema.json",
-   "extends":[
+   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+   "extends": [
       "mergeConfidence:all-badges",
       "config:recommended",
       ":disableRateLimiting",
       "helpers:pinGitHubActionDigests"
    ],
-   "dependencyDashboard":true,
-   "platformCommit":"disabled",
-   "rebaseWhen":"conflicted",
-   "prHourlyLimit":0,
-   "labels":[
+   "dependencyDashboard": true,
+   "platformCommit": "disabled",
+   "rebaseWhen": "conflicted",
+   "prHourlyLimit": 0,
+   "labels": [
       "automated-dependencies"
    ],
-   "packageRules":[
+   "packageRules": [
       {
-         "matchDatasources":[
+         "matchDatasources": [
             "docker"
          ],
-         "matchPackageNames":[
+         "matchPackageNames": [
             "ghcr.io/uselagoon/**",
             "uselagoon/**"
          ],
-         "groupName":"Lagoon service images"
+         "groupName": "Lagoon service images"
       },
       {
-         "matchManagers":[
+         "matchManagers": [
             "github-actions"
          ],
-         "groupName":"GitHub actions monthly minor/patch",
-         "matchUpdateTypes":[
+         "groupName": "GitHub actions monthly minor/patch",
+         "matchUpdateTypes": [
             "minor",
             "patch",
             "digest"
          ],
-         "schedule":[
+         "schedule": [
             "on the first day of the month"
          ],
-         "automerge":true,
-         "automergeType":"pr"
+         "automerge": true,
+         "automergeType": "pr"
       },
       {
-         "matchManagers":[
+         "matchManagers": [
             "github-actions"
          ],
-         "groupName":"GitHub actions major",
-         "matchUpdateTypes":[
+         "groupName": "GitHub actions major",
+         "matchUpdateTypes": [
             "major"
          ],
-         "automerge":true,
-         "automergeType":"pr"
+         "automerge": true,
+         "automergeType": "pr"
       },
       {
-         "matchDatasources":[
+         "matchDatasources": [
             "docker"
          ],
-         "draftPR":true
+         "draftPR": true
       },
       {
-         "matchDatasources":[
+         "matchDatasources": [
             "helm"
          ],
-         "draftPR":true
+         "draftPR": true
+      }
+   ],
+   "customManagers": [
+      {
+         "customType": "regex",
+         "description": "Makefile versions annotated with renovate comments",
+         "managerFilePatterns": [
+            "/(^|/)Makefile$/"
+         ],
+         "matchStrings": [
+            "# renovate: datasource=(?<datasource>[a-z-]+?)( registryUrl=(?<registryUrl>\\S+?))? depName=(?<depName>\\S+?)( extractVersion=(?<extractVersion>\\S+?))?\\n[A-Z0-9_]+ \\??= (?<currentValue>\\S+)"
+         ]
+      },
+      {
+         "customType": "regex",
+         "description": "GitHub workflow kind and node image versions annotated with renovate comments",
+         "managerFilePatterns": [
+            "/^\\.github/workflows/.+\\.ya?ml$/"
+         ],
+         "matchStrings": [
+            "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+?)\\n\\s+[A-Z_]+: (?<currentValue>\\S+)\\n\\s+[A-Z_]+_DIGEST: (?<currentDigest>sha256:\\w+)",
+            "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+?)\\n\\s+(?:version: |- )(?<currentValue>[^\\s@]+)(@(?<currentDigest>sha256:\\w+))?"
+         ]
       }
    ]
 }
