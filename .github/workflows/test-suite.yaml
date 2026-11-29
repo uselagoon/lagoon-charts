@@ -2,6 +2,11 @@ name: Lagoon tests
 
 on: pull_request
 
+env:
+  # renovate: datasource=docker depName=kindest/node
+  KIND_NODE_VERSION: v1.37.0
+  KIND_NODE_DIGEST: sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+
 jobs:
   # runs for lagoon-core, lagoon-remote, lagoon-test
   test-suite:
@@ -89,9 +94,10 @@ jobs:
         (steps.get-labels.outputs.needsTesting == 'needs-testing') ||
         (steps.get-labels.outputs.nextRelease == 'next-release')
       with:
+        # renovate: datasource=github-releases depName=kubernetes-sigs/kind
         version: v0.33.0
-        node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-        kubectl_version: v1.37.0
+        node_image: kindest/node:${{ env.KIND_NODE_VERSION }}@${{ env.KIND_NODE_DIGEST }}
+        kubectl_version: ${{ env.KIND_NODE_VERSION }}
         config: test-suite.kind-config.yaml
 
     - name: Configure registry for containerd
