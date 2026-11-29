@@ -165,7 +165,7 @@ TRUSTMANAGER_VERSION = v0.19.0
 # renovate: datasource=helm registryUrl=https://open-policy-agent.github.io/gatekeeper/charts depName=gatekeeper
 GATEKEEPER_VERSION = v3.23.1
 # renovate: datasource=helm registryUrl=https://amazeeio.github.io/charts/ depName=aergia
-AERGIA_VERSION = 0.9.0
+AERGIA_VERSION = 0.9.1
 # renovate: datasource=helm registryUrl=https://kubernetes.github.io/ingress-nginx depName=ingress-nginx
 INGRESS_NGINX_VERSION = 4.15.1
 # renovate: datasource=helm registryUrl=https://helm.goharbor.io depName=harbor
