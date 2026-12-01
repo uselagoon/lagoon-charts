@@ -16,6 +16,7 @@ spec:
     metadata:
       annotations:
         checksum/keycloak.secret: {{ include (print $.Template.BasePath "/keycloak.secret.yaml") . | sha256sum }}
+        checksum/ui.secret: {{ include (print $.Template.BasePath "/ui.secret.yaml") . | sha256sum }}
     {{- with .Values.ui.podAnnotations }}
         {{- toYaml . | nindent 8 }}
     {{- end }}
@@ -41,19 +42,34 @@ spec:
           {{- else }}
           value: https://{{ index .Values.api.ingress.hosts 0 "host" }}/graphql
           {{- end }}
-        - name: KEYCLOAK_API
+        - name: AUTH_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "lagoon-core.ui.fullname" . }}
+              key: AUTH_SECRET
+        - name: AUTH_KEYCLOAK_ID
+          value: lagoon-ui-oidc
+        - name: AUTH_KEYCLOAK_ISSUER
           {{- if .Values.keycloakFrontEndURL }}
-          value: {{ .Values.keycloakFrontEndURL }}/auth
+          value: {{ .Values.keycloakFrontEndURL }}/auth/realms/lagoon
           {{- else if .Values.keycloak.ingress.enabled }}
-          value: https://{{ index .Values.keycloak.ingress.hosts 0 "host" }}/auth
+          value: https://{{ index .Values.keycloak.ingress.hosts 0 "host" }}/auth/realms/lagoon
           {{- else }}
-          value: http://{{ include "lagoon-core.keycloak.fullname" . }}:{{ .Values.keycloak.service.port }}/auth
+          value: http://{{ include "lagoon-core.keycloak.fullname" . }}:{{ .Values.keycloak.service.port }}/auth/realms/lagoon
           {{- end }}
-        - name: KEYCLOAK_LAGOON_UI_OIDC_CLIENT_SECRET
+        - name: AUTH_KEYCLOAK_SECRET
           valueFrom:
             secretKeyRef:
               name: {{ include "lagoon-core.keycloak.fullname" . }}
               key: KEYCLOAK_LAGOON_UI_OIDC_CLIENT_SECRET
+        - name: LAGOON_ROUTE
+          {{- if .Values.lagoonUIURL }}
+          value: {{ .Values.lagoonUIURL }}
+          {{- else if .Values.ui.ingress.enabled }}
+          value: https://{{ index .Values.ui.ingress.hosts 0 "host" }}
+          {{- else }}
+          value: http://{{ include "lagoon-core.ui.fullname" . }}:{{ .Values.ui.service.port }}
+          {{- end }}
         - name: WEBHOOK_URL
           {{- if .Values.lagoonWebhookURL }}
           value: {{ .Values.lagoonWebhookURL | quote }}
@@ -70,12 +86,10 @@ spec:
         - name: http-3000
           containerPort: 3000
         livenessProbe:
-          httpGet:
-            path: /
+          tcpSocket:
             port: http-3000
         readinessProbe:
-          httpGet:
-            path: /
+          tcpSocket:
             port: http-3000
         resources:
           {{- toYaml .Values.ui.resources | nindent 10 }}
