@@ -114,6 +114,9 @@ otlpExporter:
   host: otlp.example.com
   headers:
     Authorization: Bearer ${OTLP_TOKEN}
+  resourceAttributes:
+    service.name: lagoon-logging
+    k8s.cluster.name: ci-cluster
 
 excludeNamespaceRegexps:
 - ^kube-system$

@@ -39,3 +39,5 @@ annotations:
   artifacthub.io/changes: |
     - kind: added
       description: optional OpenTelemetry (OTLP/HTTP) log export via a Fluent Bit otlp-exporter
+    - kind: added
+      description: otlp-exporter payload compression (gzip by default) and static OTLP resource attributes

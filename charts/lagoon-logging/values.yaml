@@ -456,10 +456,21 @@ otlpExporter:
   tls: true
   logsUri: /v1/logs
 
+  # Payload compression: gzip, zstd, or "" for none.
+  compress: gzip
+
   # HTTP headers sent with each request. Values can reference environment
   # variables set via extraEnvsFrom.
   headers: {}
   #   Authorization: Bearer ${OTLP_TOKEN}
+
+  # OTLP resource attributes added to every log record, e.g. to identify the
+  # source in the backend. Values are static strings; quote numbers
+  # (e.g. service.version: "1.0"), otherwise 1.0 is sent as "1".
+  resourceAttributes: {}
+  #   service.name: lagoon-logging
+  #   deployment.environment.name: production
+  #   k8s.cluster.name: my-cluster
 
   # Extra environment variables for the otlp-exporter, e.g. from a secret
   # holding the OTLP_TOKEN referenced in headers.

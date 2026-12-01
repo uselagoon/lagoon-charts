@@ -28,6 +28,11 @@ spec:
           {{- toYaml .Values.otlpExporter.securityContext | nindent 10 }}
         image: "{{ .Values.otlpExporter.image.repository }}:{{ .Values.otlpExporter.image.tag }}"
         imagePullPolicy: {{ .Values.otlpExporter.image.pullPolicy }}
+        command:
+        - /fluent-bit/bin/fluent-bit
+        args:
+        - -c
+        - /fluent-bit/etc/fluent-bit.yaml
         {{- with .Values.otlpExporter.extraEnvsFrom }}
         envFrom:
           {{- toYaml . | nindent 8 }}
@@ -48,9 +53,9 @@ spec:
             path: /
             port: metrics
         volumeMounts:
-        - mountPath: /fluent-bit/etc/fluent-bit.conf
+        - mountPath: /fluent-bit/etc/fluent-bit.yaml
           name: {{ include "lagoon-logging.otlpExporter.fullname" . }}-conf
-          subPath: fluent-bit.conf
+          subPath: fluent-bit.yaml
         resources:
           {{- toYaml .Values.otlpExporter.resources | nindent 10 }}
       {{- with .Values.otlpExporter.nodeSelector }}
