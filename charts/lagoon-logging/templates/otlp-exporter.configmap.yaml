@@ -1,0 +1,48 @@
+{{- if .Values.otlpExporter.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "lagoon-logging.otlpExporter.fullname" . }}
+  labels:
+    {{- include "lagoon-logging.otlpExporter.labels" . | nindent 4 }}
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush        1
+        Log_Level    info
+        HTTP_Server  On
+        HTTP_Listen  0.0.0.0
+        HTTP_Port    2020
+
+    # copy of all logs from the logs-dispatcher. Buffer_Max_Size must be
+    # larger than the dispatcher's chunk_limit_size for this store.
+    [INPUT]
+        Name            forward
+        Listen          0.0.0.0
+        Port            24224
+        Buffer_Max_Size 16MB
+        Mem_Buf_Limit   {{ .Values.otlpExporter.memBufLimit }}
+
+    # The OTLP log body is the first of these fields that exists, and the other
+    # fields become attributes:
+    # - message: container log line (containerd/CRI), application log message
+    # - log: container log line (docker runtime); on containerd it is empty
+    # Records with neither (e.g. router and cdn logs) are sent whole as the body.
+    [OUTPUT]
+        Name                     opentelemetry
+        Match                    *
+        Host                     {{ required "otlpExporter.host is required" .Values.otlpExporter.host }}
+        Port                     {{ .Values.otlpExporter.port }}
+        Tls                      {{ ternary "On" "Off" .Values.otlpExporter.tls }}
+        {{- if .Values.otlpExporter.tls }}
+        Tls.verify_hostname      On
+        {{- end }}
+        Logs_uri                 {{ .Values.otlpExporter.logsUri }}
+        {{- range $name, $value := .Values.otlpExporter.headers }}
+        Header                   {{ $name }} {{ $value }}
+        {{- end }}
+        Logs_body_key            $message
+        Logs_body_key            $log
+        Logs_body_key_attributes true
+        Retry_Limit              {{ .Values.otlpExporter.retryLimit }}
+{{- end }}
