@@ -73,6 +73,8 @@ spec:
             name: {{ include "lagoon-core.api.fullname" . }}
         - secretRef:
             name: {{ include "lagoon-core.apiDB.fullname" . }}
+        securityContext:
+          {{- toYaml .Values.api.securityContext | nindent 10 }}
       containers:
       - name: api-sidecar-handler
         securityContext:
