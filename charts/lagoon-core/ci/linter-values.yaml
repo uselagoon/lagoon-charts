@@ -118,14 +118,6 @@ webhookHandler:
       cpu: "10m"
 
 ui:
-  replicaCount: 1
-  image:
-    repository: uselagoon/ui
-  resources:
-    requests:
-      cpu: "10m"
-
-betaUI:
   enabled: true
   replicaCount: 1
   image:
