@@ -153,6 +153,36 @@ IMPORTANT: use `ignore_error` so that the main log flow to elasticsearch is not 
 
 Optionally you may also set `enableDefaultForwarding: false` to disable the default logs forwarding to logs-concentrator and Elasticsearch.
 
+### OpenTelemetry export
+
+Set `otlpExporter.enabled: true` to also send all logs to an OpenTelemetry (OTLP/HTTP) endpoint.
+The chart deploys a small [Fluent Bit](https://docs.fluentbit.io/manual/pipeline/outputs/opentelemetry) `otlp-exporter`, and the `logs-dispatcher` sends it a copy of the same records it sends to the logs-concentrator.
+This runs in parallel with the default forwarding, which is not affected if the OTLP endpoint is unavailable.
+
+```
+otlpExporter:
+  enabled: true
+  host: otlp.example.com
+  headers:
+    Authorization: Bearer ${OTLP_TOKEN}
+  resourceAttributes:
+    service.name: lagoon-logging
+    deployment.environment.name: production
+  extraEnvsFrom:
+  - secretRef:
+      name: lagoon-logging-otlp-exporter-env  # contains OTLP_TOKEN
+```
+
+Requests are gzip-compressed by default (`compress: gzip`; set `zstd`, or `""` to disable).
+`resourceAttributes` are static [OTLP resource attributes](https://opentelemetry.io/docs/specs/semconv/resource/) added to every record, so the backend can identify the source (e.g. `service.name`).
+The otlp-exporter uses the Fluent Bit YAML config format, which is required for the processors that set them.
+
+Each record becomes an OTLP log record:
+
+* container logs: the body is the log line (`message` on containerd, `log` on the docker runtime), the other fields (`kubernetes`, `cluster`, `index_name`, ...) are attributes.
+* application logs: the body is the `message`, the other fields are attributes.
+* router and CDN logs: the whole record is the body.
+
 ## Local testing
 
 This is useful for quick local testing of `fluent.conf` snippets.

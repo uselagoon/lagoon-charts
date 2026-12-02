@@ -1,0 +1,71 @@
+{{- if .Values.otlpExporter.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "lagoon-logging.otlpExporter.fullname" . }}
+  labels:
+    {{- include "lagoon-logging.otlpExporter.labels" . | nindent 4 }}
+data:
+  # YAML config format: processors (used for resourceAttributes) are not
+  # supported in the classic format.
+  fluent-bit.yaml: |
+    service:
+      flush: 1
+      log_level: error
+      http_server: on
+      http_listen: 0.0.0.0
+      http_port: 2020
+
+    pipeline:
+      inputs:
+        # copy of all logs from the logs-dispatcher. buffer_max_size must be
+        # larger than the dispatcher's chunk_limit_size for this store.
+        - name: forward
+          listen: 0.0.0.0
+          port: 24224
+          buffer_max_size: 16MB
+          mem_buf_limit: {{ .Values.otlpExporter.memBufLimit }}
+          {{- with .Values.otlpExporter.resourceAttributes }}
+          processors:
+            logs:
+              # group the records so they carry OTLP resource attributes
+              - name: opentelemetry_envelope
+              {{- range $key, $value := . }}
+              - name: content_modifier
+                context: otel_resource_attributes
+                action: upsert
+                key: {{ $key | quote }}
+                value: {{ $value | toString | quote }}
+              {{- end }}
+          {{- end }}
+
+      outputs:
+        # The OTLP log body is the first of these fields that exists, and the
+        # other fields become attributes:
+        # - message: container log line (containerd/CRI), application log message
+        # - log: container log line (docker runtime); on containerd it is empty
+        # Records with neither (e.g. router and cdn logs) are sent whole as the body.
+        - name: opentelemetry
+          match: "*"
+          host: {{ required "otlpExporter.host is required" .Values.otlpExporter.host | quote }}
+          port: {{ .Values.otlpExporter.port }}
+          tls: {{ ternary "on" "off" .Values.otlpExporter.tls }}
+          {{- if .Values.otlpExporter.tls }}
+          tls.verify_hostname: on
+          {{- end }}
+          logs_uri: {{ .Values.otlpExporter.logsUri | quote }}
+          {{- with .Values.otlpExporter.compress }}
+          compress: {{ . }}
+          {{- end }}
+          {{- with .Values.otlpExporter.headers }}
+          header:
+            {{- range $name, $value := . }}
+            - {{ printf "%s %s" $name $value | quote }}
+            {{- end }}
+          {{- end }}
+          logs_body_key:
+            - $message
+            - $log
+          logs_body_key_attributes: true
+          retry_limit: {{ .Values.otlpExporter.retryLimit }}
+{{- end }}
