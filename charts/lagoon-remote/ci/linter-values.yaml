@@ -18,31 +18,30 @@ lagoon-build-deploy:
   rabbitMQHostname: lagoon-core-broker.lagoon-core.svc:5671
 
 dockerHost:
-  spec:
-    maxReplicas: 3
-    ui:
-      api:
-        enabled: true
-        disableAuth: true
+  maxReplicas: 3
+  ui:
+    api:
       enabled: true
       disableAuth: true
-      ingress:
-        host: docker-host.example.com
-        tlsSecretName: docker-host-ui-tls
-        allowFrom:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: ingress-nginx
-    storage:
-      size: 50Gi
-    metrics:
+    enabled: true
+    disableAuth: true
+    ingress:
+      host: docker-host.example.com
+      tlsSecretName: docker-host-ui-tls
       allowFrom:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: kube-prometheus
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
+              kubernetes.io/metadata.name: ingress-nginx
+  storage:
+    size: 50Gi
+  metrics:
+    allowFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-prometheus
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: prometheus
 
 imageTag: ""
 

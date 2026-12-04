@@ -790,8 +790,8 @@ endif
 		--set "lagoon-build-deploy.enabled=false" \
 		$$([ $(OVERRIDE_DOCKER_HOST_OPERATOR_IMAGETAG) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHostOperator.image.tag=$(OVERRIDE_DOCKER_HOST_OPERATOR_IMAGETAG)') \
 		$$([ $(OVERRIDE_DOCKER_HOST_OPERATOR_IMAGE_REPOSITORY) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHostOperator.image.repository=$(OVERRIDE_DOCKER_HOST_OPERATOR_IMAGE_REPOSITORY)') \
-		$$([ $(OVERRIDE_DOCKER_HOST_IMAGETAG) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHost.spec.image.tag=$(OVERRIDE_DOCKER_HOST_IMAGETAG)') \
-		$$([ $(OVERRIDE_DOCKER_HOST_IMAGE_REPOSITORY) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHost.spec.image.repository=$(OVERRIDE_DOCKER_HOST_IMAGE_REPOSITORY)') \
+		$$([ $(OVERRIDE_DOCKER_HOST_IMAGETAG) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHost.image.tag=$(OVERRIDE_DOCKER_HOST_IMAGETAG)') \
+		$$([ $(OVERRIDE_DOCKER_HOST_IMAGE_REPOSITORY) ] && [ $(INSTALL_STABLE_REMOTE) = false ] && echo '--set dockerHost.image.repository=$(OVERRIDE_DOCKER_HOST_IMAGE_REPOSITORY)') \
 		--set "dockerHost.registry=registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
 		--set "global.rabbitMQPassword=$$($(KUBECTL) -n lagoon-core get secret lagoon-core-broker -o json | $(JQ) -r '.data.RABBITMQ_PASSWORD | @base64d')" \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaas-operator.mariadbProviders.development.environment=development') \
@@ -840,8 +840,8 @@ endif
 		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set sshPortal.serviceMonitor.enabled=true') \
 		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set storageCalculator.serviceMonitor.enabled=true') \
 		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set dockerHostOperator.serviceMonitor.enabled=true') \
-		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set dockerHost.spec.metrics.serviceMonitor.enabled=true') \
-		--set dockerHost.spec.ui.ingress.host="remote-docker-host.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
+		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set dockerHost.metrics.serviceMonitor.enabled=true') \
+		--set dockerHost.ui.ingress.host="remote-docker-host.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
 		lagoon-remote \
 		$$(if [ $(INSTALL_STABLE_REMOTE) = true ]; then echo 'lagoon/lagoon-remote'; else echo './charts/lagoon-remote'; fi)
 	# rerun the remote certs installation as a workaround for the way the localstack used to seed the nats certs from helm

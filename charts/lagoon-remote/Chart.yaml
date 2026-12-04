@@ -41,7 +41,7 @@ dependencies:
 annotations:
   artifacthub.io/changes: |
     - kind: changed
-      description: docker-host is now provisioned by the docker-host-operator from a LagoonDockerHost resource instead of a StatefulSet, the dockerHost values are now under dockerHost.spec
+      description: docker-host is now provisioned by the docker-host-operator from a LagoonDockerHost resource instead of a StatefulSet
     - kind: added
       description: add dockerHostOperator and the LagoonDockerHost CRD
     - kind: removed

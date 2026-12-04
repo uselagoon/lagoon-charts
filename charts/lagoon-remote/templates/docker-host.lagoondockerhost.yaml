@@ -1,8 +1,7 @@
-{{- if .Values.dockerHost.enabled }}
-{{- $resources := dict .Values.dockerHost.name .Values.dockerHost.spec }}
-{{- range $name, $additional := .Values.dockerHost.additional }}
+{{- $resources := dict .Values.dockerHost.name (omit .Values.dockerHost "name") }}
+{{- range $name, $additional := .Values.dockerHostExtras.additional }}
 {{- if hasKey $resources $name }}
-{{- fail (printf "dockerHost.additional.%s clashes with the name of another LagoonDockerHost" $name) }}
+{{- fail (printf "dockerHostExtras.additional.%s clashes with the name of another LagoonDockerHost" $name) }}
 {{- end }}
 {{- $_ := set $resources $name $additional }}
 {{- end }}
@@ -23,14 +22,13 @@ metadata:
   namespace: {{ $.Release.Namespace | quote }}
   labels:
     {{- include "lagoon-remote.dockerHost.labels" $ | nindent 4 }}
-    {{- with $.Values.dockerHost.labels }}
+    {{- with $.Values.dockerHostExtras.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
-  {{- with $.Values.dockerHost.annotations }}
+  {{- with $.Values.dockerHostExtras.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
   {{- toYaml $spec | nindent 2 }}
-{{- end }}
 {{- end }}

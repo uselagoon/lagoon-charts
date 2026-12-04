@@ -1,4 +1,3 @@
-{{- if .Values.dockerHostOperator.enabled -}}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -13,4 +12,3 @@ subjects:
 - kind: ServiceAccount
   name: {{ include "lagoon-remote.dockerHostOperator.serviceAccountName" . }}
   namespace: {{ .Release.Namespace | quote }}
-{{- end }}

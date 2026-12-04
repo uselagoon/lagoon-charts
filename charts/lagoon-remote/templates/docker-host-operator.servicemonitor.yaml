@@ -1,4 +1,4 @@
-{{- if and .Values.dockerHostOperator.enabled .Values.dockerHostOperator.metricsService.enabled .Values.dockerHostOperator.serviceMonitor.enabled -}}
+{{- if and .Values.dockerHostOperator.metricsService.enabled .Values.dockerHostOperator.serviceMonitor.enabled -}}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
