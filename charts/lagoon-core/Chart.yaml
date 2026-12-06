@@ -47,3 +47,5 @@ annotations:
       description: Add migitation for CVE-2026-114938
     - kind: changed
       description: support configurable lagoon-core backup schedule
+    - kind: security
+      description: add token variable to backuphandler
