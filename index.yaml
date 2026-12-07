@@ -2235,6 +2235,46 @@ entries:
   - annotations:
       artifacthub.io/changes: |
         - kind: fixed
+          description: fix outdated links/comments
+        - kind: security
+          description: Add migitation for CVE-2026-114938
+        - kind: changed
+          description: support configurable lagoon-core backup schedule
+        - kind: security
+          description: add token variable to backuphandler
+        - kind: changed
+          description: update beta-ui version
+        - kind: changed
+          description: bump chart and app versions for 2.35.0 release
+      artifacthub.io/containsSecurityUpdates: "true"
+    apiVersion: v2
+    appVersion: v2.35.0
+    created: "2026-12-07T07:49:48.813694917Z"
+    dependencies:
+    - condition: nats.enabled
+      name: nats
+      repository: https://nats-io.github.io/k8s/helm/charts/
+      version: ~1.3.0
+    description: 'A Helm chart for Kubernetes which deploys Lagoon''s core components. '
+    digest: f214fd89664c431c631651fc50f6e79c1fb2765132000a50cc30d0dc43071079
+    home: https://github.com/uselagoon/lagoon-charts
+    icon: https://raw.githubusercontent.com/uselagoon/lagoon-charts/main/icon.png
+    kubeVersion: '>= 1.25.0-0'
+    maintainers:
+    - email: scott.leggett@amazee.io
+      name: smlx
+      url: https://amazee.io
+    - email: ben.jackson@amazee.io
+      name: shreddedbacon
+      url: https://amazee.io
+    name: lagoon-core
+    type: application
+    urls:
+    - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-core-1.64.0/lagoon-core-1.64.0.tgz
+    version: 1.64.0
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: fixed
           description: Fixed formatting of host keys to to strip newline characters
       artifacthub.io/containsSecurityUpdates: "true"
     apiVersion: v2
@@ -17950,4 +17990,4 @@ entries:
     urls:
     - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-test-0.1.0/lagoon-test-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-24T20:47:56.029949389Z"
+generated: "2026-12-07T07:49:48.816132879Z"
