@@ -152,6 +152,9 @@ ENABLE_INSIGHTS = false
 TIMEOUT = 30m
 HELM = helm
 KUBECTL = kubectl
+
+BACKUP_TOKEN_FILE ?= .backup-handler-token
+BACKUP_HANDLER_TOKEN = $$(test -s $(BACKUP_TOKEN_FILE) || (LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 32 > $(BACKUP_TOKEN_FILE)); cat $(BACKUP_TOKEN_FILE))
 JQ = jq
 
 PROMETHEUS_VERSION = 75.9.0
@@ -483,7 +486,7 @@ install-k8upv1:
 		--timeout $(TIMEOUT) \
 		--set k8up.envVars[0].name=BACKUP_GLOBALS3ENDPOINT,k8up.envVars[0].value=http://minio-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
 		--set k8up.envVars[1].name=BACKUP_GLOBALRESTORES3ENDPOINT,k8up.envVars[1].value=http://minio-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
-		--set k8up.envVars[2].name=BACKUP_GLOBALSTATSURL,k8up.envVars[2].value=http://lagoon-backups.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
+		--set k8up.envVars[2].name=BACKUP_GLOBALSTATSURL,k8up.envVars[2].value=http://lagoon-backups.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io/?token=$(BACKUP_HANDLER_TOKEN) \
 		--set k8up.envVars[3].name=BACKUP_GLOBALACCESSKEYID,k8up.envVars[3].value=lagoonFilesAccessKey \
 		--set k8up.envVars[4].name=BACKUP_GLOBALSECRETACCESSKEY,k8up.envVars[4].value=lagoonFilesSecretKey \
 		--set k8up.envVars[5].name=BACKUP_GLOBALRESTORES3BUCKET,k8up.envVars[5].value=baas-restores \
@@ -514,7 +517,7 @@ install-k8upv2:
 		--timeout $(TIMEOUT) \
 		--set k8up.envVars[0].name=BACKUP_GLOBALS3ENDPOINT,k8up.envVars[0].value=http://minio-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
 		--set k8up.envVars[1].name=BACKUP_GLOBALRESTORES3ENDPOINT,k8up.envVars[1].value=http://minio-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
-		--set k8up.envVars[2].name=BACKUP_GLOBALSTATSURL,k8up.envVars[2].value=http://lagoon-backups.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io \
+		--set k8up.envVars[2].name=BACKUP_GLOBALSTATSURL,k8up.envVars[2].value=http://lagoon-backups.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io/?token=$(BACKUP_HANDLER_TOKEN) \
 		--set-json k8up.envVars[3]='{"name":"BACKUP_GLOBALACCESSKEYID","valueFrom":{"secretKeyRef":{"name":"global-bucket-credentials","key":"username"}}}' \
 		--set-json k8up.envVars[4]='{"name":"BACKUP_GLOBALSECRETACCESSKEY","valueFrom":{"secretKeyRef":{"name":"global-bucket-credentials","key":"password"}}}' \
 		--set k8up.envVars[5].name=BACKUP_GLOBALRESTORES3BUCKET,k8up.envVars[5].value=baas-restores \
@@ -646,6 +649,7 @@ endif
 		$$([ $(IMAGE_REGISTRY) ] && [ $(INSTALL_STABLE_CORE) != true ] && echo '--set authServer.image.repository=$(IMAGE_REGISTRY)/auth-server') \
 		--set autoIdler.enabled=false \
 		--set backupHandler.enabled=$(INSTALL_K8UP) \
+		--set backupHandlerToken=$(BACKUP_HANDLER_TOKEN) \
 		--set backupHandler.ingress.enabled=true \
 		--set backupHandler.ingress.hosts[0].host="lagoon-backups.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
 		--set backupHandler.ingress.hosts[0].paths[0]="/" \

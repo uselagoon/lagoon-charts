@@ -4,3 +4,4 @@ certs/
 ci/default-ingress-certificate-request.yaml
 local-dev/
 kubeconfig.*
+.backup-handler-token
