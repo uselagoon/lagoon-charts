@@ -1124,7 +1124,7 @@ betaUI:
     pullPolicy: Always
     # when updating this chart, ensure that if there are any changes made to the lagoon-beta-ui repository
     # and a new image tag is released, that this image tag is updated to reference the new image version
-    tag: "v0.2.0"
+    tag: "v0.7.0"
 
   podAnnotations: {}
 
