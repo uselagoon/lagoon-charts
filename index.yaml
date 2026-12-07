@@ -16477,6 +16477,27 @@ entries:
   - annotations:
       artifacthub.io/changes: |
         - kind: changed
+          description: update lagoon appVersion to 2.35.0
+    apiVersion: v2
+    appVersion: v2.35.0
+    created: "2026-12-07T23:59:32.50439973Z"
+    description: A Helm chart for Kubernetes which runs the Lagoon test suite.
+    digest: ef479bdf3dbebe5a58e484d9c10bd4a521d273ccb9b19778acf6ac8a897910ce
+    home: https://github.com/uselagoon/lagoon-charts
+    icon: https://raw.githubusercontent.com/uselagoon/lagoon-charts/main/icon.png
+    kubeVersion: '>= 1.25.0-0'
+    maintainers:
+    - email: scott.leggett@amazee.io
+      name: smlx
+      url: https://amazee.io
+    name: lagoon-test
+    type: application
+    urls:
+    - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-test-0.73.0/lagoon-test-0.73.0.tgz
+    version: 0.73.0
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: changed
           description: update lagoon appVersion to 2.34.0
     apiVersion: v2
     appVersion: v2.34.0
@@ -17990,4 +18011,4 @@ entries:
     urls:
     - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-test-0.1.0/lagoon-test-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-07T07:49:48.816132879Z"
+generated: "2026-12-07T23:59:32.505354689Z"
