@@ -180,8 +180,14 @@ The otlp-exporter uses the Fluent Bit YAML config format, which is required for 
 Each record becomes an OTLP log record:
 
 * container logs: the body is the log line (`message` on containerd, `log` on the docker runtime), the other fields (`kubernetes`, `cluster`, `index_name`, ...) are attributes.
-* application logs: the body is the `message`, the other fields are attributes.
-* router and CDN logs: the whole record is the body.
+* application logs: the body is the `message`, the other fields are attributes. The `application` attribute is set to `<project>-<environment>` (from the `lagoon.sh/project` and `lagoon.sh/environment` namespace labels, or the namespace name if they are missing) instead of the application type (e.g. `drupal`).
+* router and CDN logs: the body is a `<method> <host><path> <status>` line (e.g. `POST www.example.com/graphql 200`), the fields of the record are attributes.
+
+The OTLP export differs from the default forwarding (which is not changed):
+
+* Only Lagoon environments are exported: logs from namespaces without the `lagoon.sh/project` label (lagoon-core, ingress controllers, monitoring, ...) are dropped. Records with no namespace (lagoon and CDN logs) and application logs are kept.
+* Logs with an empty or blank body are dropped.
+* Lagoon build pods (`lagoon-build` container) log one record per line. Their lines are merged into one record per `buildLogsMergeMs` (default 5 seconds) for each build pod. With more than one otlp-exporter replica, a build's lines can be split between replicas, so a merged record may not hold every line of that interval.
 
 ## Local testing
 

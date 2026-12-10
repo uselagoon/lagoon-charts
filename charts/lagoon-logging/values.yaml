@@ -478,6 +478,10 @@ otlpExporter:
   # - secretRef:
   #     name: lagoon-logging-otlp-exporter-env
 
+  # Lagoon build pods log one record per line. The otlp-exporter merges the
+  # lines of each build pod into one record per this many milliseconds.
+  buildLogsMergeMs: 5000
+
   # Retries per chunk for failed requests to the OTLP endpoint.
   retryLimit: 10
 

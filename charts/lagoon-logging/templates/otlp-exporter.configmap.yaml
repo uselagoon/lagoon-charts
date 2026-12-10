@@ -11,10 +11,22 @@ data:
   fluent-bit.yaml: |
     service:
       flush: 1
-      log_level: error
+      log_level: info
       http_server: on
       http_listen: 0.0.0.0
       http_port: 2020
+
+    multiline_parsers:
+      - name: lagoon_build
+        type: regex
+        flush_timeout: {{ .Values.otlpExporter.buildLogsMergeMs }}
+        rules:
+          - state: start_state
+            regex: "/.*/"
+            next_state: cont
+          - state: cont
+            regex: "/.*/"
+            next_state: cont
 
     pipeline:
       inputs:
@@ -25,26 +37,20 @@ data:
           port: 24224
           buffer_max_size: 16MB
           mem_buf_limit: {{ .Values.otlpExporter.memBufLimit }}
-          {{- with .Values.otlpExporter.resourceAttributes }}
-          processors:
-            logs:
-              # group the records so they carry OTLP resource attributes
-              - name: opentelemetry_envelope
-              {{- range $key, $value := . }}
-              - name: content_modifier
-                context: otel_resource_attributes
-                action: upsert
-                key: {{ $key | quote }}
-                value: {{ $value | toString | quote }}
-              {{- end }}
-          {{- end }}
+
+      filters:
+        - name: rewrite_tag
+          match: "lagoon.*.container"
+          rule: "$kubernetes['container_name'] ^lagoon-build$ build.$kubernetes['namespace_name'].$kubernetes['pod_name'] false"
+          emitter_name: build_logs_retag
+        - name: multiline
+          match: "build.*"
+          multiline.key_content: {{ ternary "log" "message" (eq .Values.containerRuntime "docker") }}
+          multiline.parser: lagoon_build
+          flush_ms: {{ .Values.otlpExporter.buildLogsMergeMs }}
+          emitter_name: build_logs_merge
 
       outputs:
-        # The OTLP log body is the first of these fields that exists, and the
-        # other fields become attributes:
-        # - message: container log line (containerd/CRI), application log message
-        # - log: container log line (docker runtime); on containerd it is empty
-        # Records with neither (e.g. router and cdn logs) are sent whole as the body.
         - name: opentelemetry
           match: "*"
           host: {{ required "otlpExporter.host is required" .Values.otlpExporter.host | quote }}
@@ -68,4 +74,111 @@ data:
             - $log
           logs_body_key_attributes: true
           retry_limit: {{ .Values.otlpExporter.retryLimit }}
+          processors:
+            logs:
+              # runs after the build log lines are merged:
+              # - drops logs from infra namespaces: those without the
+              #   lagoon.sh/project label. Application logs always come from
+              #   Lagoon environments, and records with no namespace (e.g.
+              #   lagoon and cdn logs) are kept.
+              # - drops logs with an empty or blank body
+              # - router and cdn logs (no message or log field): sets message to
+              #   a "<method> <host><path> <status>" line, so the body is a
+              #   string and the fields are attributes. Otherwise the whole
+              #   record is a map body, which some backends show as empty.
+              # - application logs: sets application to <project>-<environment>
+              #   (instead of e.g. "drupal"), or the namespace name if the
+              #   labels are missing
+              - name: lua
+                call: otlp_filter
+                code: |
+                  -- Lagoon namespace label, also when de-dotted (lagoon_sh/...)
+                  -- by the logs-dispatcher kubernetes_metadata filter
+                  local function lagoon_label(labels, name)
+                    if type(labels) ~= "table" then
+                      return nil
+                    end
+                    return labels["lagoon.sh/" .. name] or labels["lagoon_sh/" .. name]
+                  end
+
+                  -- "<method> <host><path> <status>" from the router
+                  -- (request_method, request_uri, status) or cdn (request, url,
+                  -- resp_status) fields, or nil if there is no host or path
+                  local function request_line(record)
+                    local host = record["host"]
+                    local path = record["request_uri"] or record["url"]
+                    if host == nil and path == nil then
+                      return nil
+                    end
+                    local parts = {}
+                    local method = record["request_method"] or record["request"]
+                    if method ~= nil then
+                      table.insert(parts, tostring(method))
+                    end
+                    table.insert(parts, tostring(host or "") .. tostring(path or ""))
+                    local status = record["status"] or record["resp_status"]
+                    if status ~= nil then
+                      table.insert(parts, tostring(status))
+                    end
+                    return table.concat(parts, " ")
+                  end
+
+                  function otlp_filter(tag, timestamp, record)
+                    local k8s = record["kubernetes"]
+                    if type(k8s) ~= "table" then
+                      k8s = {}
+                    end
+                    local labels = k8s["namespace_labels"]
+                    local application_log = tag:match("%.application$") ~= nil
+
+                    if k8s["namespace_name"] and not application_log
+                        and not lagoon_label(labels, "project") then
+                      return -1, timestamp, record
+                    end
+
+                    -- same order as logs_body_key
+                    local body = record["message"]
+                    if body == nil then
+                      body = record["log"]
+                    end
+                    local modified = false
+                    if body == nil then
+                      local line = request_line(record)
+                      if line then
+                        record["message"] = line
+                        modified = true
+                      end
+                    elseif type(body) == "string" and not body:find("%S") then
+                      return -1, timestamp, record
+                    end
+
+                    if application_log then
+                      local project = lagoon_label(labels, "project")
+                      local environment = lagoon_label(labels, "environment")
+                      local application = k8s["namespace_name"]
+                      if project and environment then
+                        application = project .. "-" .. environment
+                      end
+                      if application then
+                        record["application"] = application
+                        modified = true
+                      end
+                    end
+
+                    if modified then
+                      return 2, timestamp, record
+                    end
+                    return 0, timestamp, record
+                  end
+              {{- with .Values.otlpExporter.resourceAttributes }}
+              # group the records so they carry OTLP resource attributes
+              - name: opentelemetry_envelope
+              {{- range $key, $value := . }}
+              - name: content_modifier
+                context: otel_resource_attributes
+                action: upsert
+                key: {{ $key | quote }}
+                value: {{ $value | toString | quote }}
+              {{- end }}
+              {{- end }}
 {{- end }}
