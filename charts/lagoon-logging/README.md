@@ -166,7 +166,6 @@ otlpExporter:
   headers:
     Authorization: Bearer ${OTLP_TOKEN}
   resourceAttributes:
-    service.name: lagoon-logging
     deployment.environment.name: production
   extraEnvsFrom:
   - secretRef:
@@ -174,8 +173,21 @@ otlpExporter:
 ```
 
 Requests are gzip-compressed by default (`compress: gzip`; set `zstd`, or `""` to disable).
-`resourceAttributes` are static [OTLP resource attributes](https://opentelemetry.io/docs/specs/semconv/resource/) added to every record, so the backend can identify the source (e.g. `service.name`).
+`resourceAttributes` are static [OTLP resource attributes](https://opentelemetry.io/docs/specs/semconv/resource/) added to every record, so the backend can identify the source (e.g. `deployment.environment.name`).
 The otlp-exporter uses the Fluent Bit YAML config format, which is required for the processors that set them.
+
+The `service.name` resource attribute is `<serviceName>-<log type>`, where the log type is the first part of the record's index name:
+
+| Logs | `service.name` (default `serviceName: lagoon-logging`) |
+|---|---|
+| container logs, including Lagoon build logs | `lagoon-logging-container` |
+| application logs | `lagoon-logging-application` |
+| router logs | `lagoon-logging-router` |
+| CDN logs | `lagoon-logging-cdn` |
+| Lagoon logs | `lagoon-logging-lagoon` |
+
+This overrides `service.name` in `resourceAttributes`. Set `serviceName: ""` to use the `service.name` from `resourceAttributes` for all records instead.
+The otlp-exporter has one output per log type for this, named `otlp_<log type>` in its metrics.
 
 Each record becomes an OTLP log record:
 
@@ -186,6 +198,7 @@ Each record becomes an OTLP log record:
 The OTLP export differs from the default forwarding (which is not changed):
 
 * Only Lagoon environments are exported: logs from namespaces without the `lagoon.sh/project` label (lagoon-core, ingress controllers, monitoring, ...) are dropped. Records with no namespace (lagoon and CDN logs) and application logs are kept.
+* Router logs: HTTP request logs are kept whatever the namespace of the ingress. The ingress controllers' own logs (e.g. `Error configuring TLS`, which have no `host` field and are not request logs) are dropped, even with `traefikLogProcessing` or `keepIngressNginxController` set.
 * Logs with an empty or blank body are dropped.
 * Lagoon build pods (`lagoon-build` container) log one record per line. Their lines are merged into one record per `buildLogsMergeMs` (default 5 seconds) for each build pod. With more than one otlp-exporter replica, a build's lines can be split between replicas, so a merged record may not hold every line of that interval.
 

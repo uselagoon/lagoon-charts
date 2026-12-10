@@ -468,9 +468,16 @@ otlpExporter:
   # source in the backend. Values are static strings; quote numbers
   # (e.g. service.version: "1.0"), otherwise 1.0 is sent as "1".
   resourceAttributes: {}
-  #   service.name: lagoon-logging
   #   deployment.environment.name: production
   #   k8s.cluster.name: my-cluster
+
+  # The service.name resource attribute of each record is
+  # <serviceName>-<log type>, where the log type is the first part of the
+  # record's index name: container (also Lagoon build logs), application,
+  # router, cdn or lagoon. E.g. lagoon-logging-container. This overrides
+  # service.name in resourceAttributes. Set to "" to use the service.name from
+  # resourceAttributes for all records instead.
+  serviceName: lagoon-logging
 
   # Extra environment variables for the otlp-exporter, e.g. from a secret
   # holding the OTLP_TOKEN referenced in headers.
