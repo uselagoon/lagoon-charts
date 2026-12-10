@@ -108,6 +108,15 @@ cdnLogsCollector:
       xSz1hWx3HID81bhRijZ+icPvoJU0NpTXoQ==
       -----END EC PRIVATE KEY-----
 
+otlpExporter:
+  enabled: true
+  replicaCount: 1
+  host: otlp.example.com
+  headers:
+    Authorization: Bearer ${OTLP_TOKEN}
+  resourceAttributes:
+    k8s.cluster.name: ci-cluster
+
 excludeNamespaceRegexps:
 - ^kube-system$
 - ^monitoring$

@@ -19,7 +19,7 @@ type: application
 # time you make changes to the chart and its templates, including the app
 # version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 0.99.0
+version: 0.100.0
 
 # AppVersion is set here the same as the logging-operator chart version to
 # autopopulate the post-install CRD message.
@@ -37,5 +37,7 @@ dependencies:
 annotations:
   artifacthub.io/containsSecurityUpdates: "false"
   artifacthub.io/changes: |
-    - kind: fixed
-      description: fix outdated links/comments
+    - kind: added
+      description: optional OpenTelemetry (OTLP/HTTP) log export via a Fluent Bit otlp-exporter
+    - kind: added
+      description: otlp-exporter payload compression (gzip by default) and static OTLP resource attributes

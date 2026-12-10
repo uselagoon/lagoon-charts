@@ -637,6 +637,29 @@ data:
           </buffer>
         </store>
         {{- end }}
+        {{- if .Values.otlpExporter.enabled }}
+        <store ignore_error>
+          @type forward
+          @id out_otlp_exporter
+          # don't fail dispatcher startup if the otlp-exporter can't be resolved
+          ignore_network_errors_at_startup true
+          <server>
+            host {{ include "lagoon-logging.otlpExporter.fullname" . }}
+            port 24224
+          </server>
+          # memory buffer: never competes with the forward buffer on disk,
+          # retries to the OTLP endpoint are handled by the otlp-exporter
+          <buffer>
+            @type memory
+            total_limit_size {{ .Values.otlpExporter.dispatcherBufferSize }}
+            # must stay below the otlp-exporter forward input Buffer_Max_Size
+            chunk_limit_size 4MB
+            flush_interval 2s
+            retry_max_interval 30s
+            overflow_action drop_oldest_chunk
+          </buffer>
+        </store>
+        {{- end }}
         {{- if .Values.extraConf }}
         <store>
           @type relabel

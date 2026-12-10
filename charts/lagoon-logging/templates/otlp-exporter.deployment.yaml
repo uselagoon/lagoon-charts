@@ -1,0 +1,78 @@
+{{- if .Values.otlpExporter.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "lagoon-logging.otlpExporter.fullname" . }}
+  labels:
+    {{- include "lagoon-logging.otlpExporter.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.otlpExporter.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "lagoon-logging.otlpExporter.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/fluent-bit-conf-configmap: {{ include (print $.Template.BasePath "/otlp-exporter.configmap.yaml") . | sha256sum }}
+    {{- with .Values.otlpExporter.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+      labels:
+        {{- include "lagoon-logging.otlpExporter.selectorLabels" . | nindent 8 }}
+    spec:
+      securityContext:
+        {{- toYaml .Values.otlpExporter.podSecurityContext | nindent 8 }}
+      containers:
+      - name: fluentbit
+        securityContext:
+          {{- toYaml .Values.otlpExporter.securityContext | nindent 10 }}
+        image: "{{ .Values.otlpExporter.image.repository }}:{{ .Values.otlpExporter.image.tag }}"
+        imagePullPolicy: {{ .Values.otlpExporter.image.pullPolicy }}
+        command:
+        - /fluent-bit/bin/fluent-bit
+        args:
+        - -c
+        - /fluent-bit/etc/fluent-bit.yaml
+        {{- with .Values.otlpExporter.extraEnvsFrom }}
+        envFrom:
+          {{- toYaml . | nindent 8 }}
+        {{- end }}
+        ports:
+        - containerPort: 2020
+          protocol: TCP
+          name: metrics
+        - containerPort: 24224
+          protocol: TCP
+          name: forward
+        readinessProbe:
+          httpGet:
+            path: /
+            port: metrics
+        livenessProbe:
+          httpGet:
+            path: /
+            port: metrics
+        volumeMounts:
+        - mountPath: /fluent-bit/etc/fluent-bit.yaml
+          name: {{ include "lagoon-logging.otlpExporter.fullname" . }}-conf
+          subPath: fluent-bit.yaml
+        resources:
+          {{- toYaml .Values.otlpExporter.resources | nindent 10 }}
+      {{- with .Values.otlpExporter.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.otlpExporter.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.otlpExporter.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: {{ include "lagoon-logging.otlpExporter.fullname" . }}
+        name: {{ include "lagoon-logging.otlpExporter.fullname" . }}-conf
+{{- end }}
