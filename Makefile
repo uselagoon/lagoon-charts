@@ -158,7 +158,7 @@ BACKUP_HANDLER_TOKEN = $$(test -s $(BACKUP_TOKEN_FILE) || (LC_ALL=C tr -dc A-Za-
 JQ = jq
 
 # renovate: datasource=helm registryUrl=https://prometheus-community.github.io/helm-charts depName=kube-prometheus-stack
-PROMETHEUS_VERSION = 94.1.0
+PROMETHEUS_VERSION = 96.2.1
 # renovate: datasource=helm registryUrl=https://metallb.github.io/metallb depName=metallb
 METALLB_VERSION = v0.16.2
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=cert-manager
