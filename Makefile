@@ -172,7 +172,7 @@ AERGIA_VERSION = 0.9.1
 # renovate: datasource=helm registryUrl=https://kubernetes.github.io/ingress-nginx depName=ingress-nginx
 INGRESS_NGINX_VERSION = 4.15.1
 # renovate: datasource=helm registryUrl=https://helm.goharbor.io depName=harbor
-HARBOR_VERSION = 1.19.4
+HARBOR_VERSION = 1.20.0
 # renovate: datasource=helm registryUrl=https://helm.twun.io depName=docker-registry
 DOCKER_REGISTRY_VERSION = 3.0.0
 # renovate: datasource=helm registryUrl=https://jouve.github.io/charts/ depName=mailpit
