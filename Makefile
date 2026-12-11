@@ -178,7 +178,7 @@ DOCKER_REGISTRY_VERSION = 3.0.0
 # renovate: datasource=helm registryUrl=https://jouve.github.io/charts/ depName=mailpit
 MAILPIT_VERSION = 0.39.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mariadb
-MARIADB_VERSION = 0.17.1
+MARIADB_VERSION = 0.18.0
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/postgres
 POSTGRESQL_VERSION = 0.22.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mongodb
