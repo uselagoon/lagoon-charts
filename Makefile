@@ -182,7 +182,7 @@ MARIADB_VERSION = 0.17.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/postgres
 POSTGRESQL_VERSION = 0.22.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mongodb
-MONGODB_VERSION = 0.20.6
+MONGODB_VERSION = 0.20.7
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/minio
 MINIO_VERSION = 0.14.0
 # renovate: datasource=github-releases depName=k8up-io/k8up extractVersion=^k8up-(?<version>.+)$
