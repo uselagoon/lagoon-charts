@@ -180,7 +180,7 @@ MAILPIT_VERSION = 0.39.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mariadb
 MARIADB_VERSION = 0.17.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/postgres
-POSTGRESQL_VERSION = 0.22.1
+POSTGRESQL_VERSION = 0.24.0
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mongodb
 MONGODB_VERSION = 0.20.6
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/minio
