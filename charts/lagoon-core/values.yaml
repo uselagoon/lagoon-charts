@@ -711,7 +711,7 @@ insightsHandler:
     enabled: false
     image:
       repository: aquasec/trivy
-      tag: 0.70.0
+      tag: 0.77.0
     service:
       type: ClusterIP
       port: 4954
