@@ -580,3 +580,35 @@ dbaasController:
   tolerations: []
 
   affinity: {}
+
+  # MySQL providers, keyed by scope (e.g. production, development).
+  # Each connection needs either a password (a secret is created for it)
+  # or an secretName (used instead; must contain a `password` key).
+  # mysqlProviders:
+  #   production:
+  #     - name: production1-mysql
+  #       hostname: mysql.example.com
+  #       replicaHostnames:
+  #         - mysql-replica.example.com
+  #       port: 3306
+  #       username: root
+  #       secretName: my-mysql-password-secret
+  #       # defaults to the release namespace
+  #       secretNamespace: my-namespace
+  #       enabled: true
+  #     - name: production2-mysql
+  #       hostname: mysql2.example.com
+  #       replicaHostnames:
+  #         - mysql2-replica.example.com
+  #       port: 3306
+  #       username: root
+  #       secretName: my-mysql2-password-secret
+  #       secretNamespace: my-namespace
+  #       enabled: true
+  #   development:
+  #     - name: development-mysql
+  #       hostname: mysql3.example.com
+  #       port: 3306
+  #       username: root
+  #       password: <changeme>
+  #       enabled: true
