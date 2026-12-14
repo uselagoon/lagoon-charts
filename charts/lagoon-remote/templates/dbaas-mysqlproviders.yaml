@@ -1,46 +1,46 @@
-{{- range $providerScope, $providerConnections := .Values.dbaasController.mysqlProviders }}
+{{- range $providerSelector, $providerConnections := .Values.dbaasController.mysqlProviders }}
 {{- range $providerConnection := $providerConnections }}
 {{- if not $providerConnection.secretName }}
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerScope }}-{{ $providerConnection.name }}
+  name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerSelector }}-{{ $providerConnection.name }}
 type: Opaque
 stringData:
-  password: {{ required (printf "password is required for connection in %s" $providerScope) $providerConnection.password }}
+  password: {{ required (printf "password is required for connection in %s" $providerSelector) $providerConnection.password }}
 {{- end }}
 {{- end }}
 {{- end }}
-{{- range $providerScope, $providerConnections := .Values.dbaasController.mysqlProviders }}
+{{- range $providerSelector, $providerConnections := .Values.dbaasController.mysqlProviders }}
 ---
 apiVersion: crd.lagoon.sh/v1alpha1
 kind: RelationalDatabaseProvider
 metadata:
-  name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerScope }}
+  name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerSelector }}
 spec:
-  scope: {{ required (printf "environment is required for %s" $providerScope) $providerScope }}
+  selector: {{ required (printf "environment is required for %s" $providerSelector) $providerSelector }}
   type: mysql
   connections:
   {{- range $providerConnection := $providerConnections }}
-    - name: {{ required (printf "name is required for connection in %s" $providerScope) $providerConnection.name }}
-      hostname: {{ required (printf "hostname is required for connection in %s" $providerScope) $providerConnection.hostname }}
+    - name: {{ required (printf "name is required for connection in %s" $providerSelector) $providerConnection.name }}
+      hostname: {{ required (printf "hostname is required for connection in %s" $providerSelector) $providerConnection.hostname }}
       {{- if $providerConnection.replicaHostnames }}
       replicaHostnames:
       {{- range $replicaHostname := $providerConnection.replicaHostnames }}
         - {{ $replicaHostname }}
       {{- end }}
       {{- end }}
-      port: {{ required (printf "port is required for connection in %s" $providerScope) $providerConnection.port }}
-      username: {{ required (printf "username is required for connection in %s" $providerScope) $providerConnection.username }}
+      port: {{ required (printf "port is required for connection in %s" $providerSelector) $providerConnection.port }}
+      username: {{ required (printf "username is required for connection in %s" $providerSelector) $providerConnection.username }}
       passwordSecretRef:
         {{- if $providerConnection.secretName }}
         name: {{ $providerConnection.secretName }}
         namespace: {{ default $.Release.Namespace $providerConnection.secretNamespace }}
         {{- else }}
-        name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerScope }}-{{ $providerConnection.name }}
+        name: {{ include "lagoon-remote.dbaasController.fullname" $ }}-{{ $providerSelector }}-{{ $providerConnection.name }}
         namespace: {{ $.Release.Namespace }}
         {{- end }}
-      enabled: {{ required (printf "enabled is required for connection in %s" $providerScope) $providerConnection.enabled }}
+      enabled: {{ required (printf "enabled is required for connection in %s" $providerSelector) $providerConnection.enabled }}
   {{- end }}
 {{- end }}
