@@ -1,0 +1,21 @@
+{{- if .Values.dbaasController.enabled -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "lagoon-remote.dbaasController.fullname" . }}-databaserequests
+  labels:
+    {{- include "lagoon-remote.dbaasController.labels" . | nindent 4 }}
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+rules:
+- apiGroups:
+  - crd.lagoon.sh
+  resources:
+  - databaserequests
+  verbs:
+  - get
+  - list
+  - patch
+  - update
+  - create
+  - delete
+{{- end }}
