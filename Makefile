@@ -822,6 +822,7 @@ endif
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaas-operator.mariadbProviders.production.password='$$($(KUBECTL) get secret --namespace mariadb mariadb -o json | $(JQ) -r '.data."mariadb-root-password" | @base64d')'') \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaas-operator.mariadbProviders.production.port=3306') \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaas-operator.mariadbProviders.production.user=root') \
+		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaasController.enabled=true') \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaasController.mysqlProviders.development[0].name=development') \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaasController.mysqlProviders.development[0].hostname=mariadb.mariadb.svc.cluster.local') \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaasController.mysqlProviders.development[0].password='$$($(KUBECTL) get secret --namespace mariadb mariadb -o json | $(JQ) -r '.data."mariadb-root-password" | @base64d')'') \

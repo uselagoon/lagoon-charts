@@ -1,4 +1,4 @@
-
+{{- if .Values.dbaasController.enabled -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -59,3 +59,4 @@ spec:
         runAsNonRoot: true
       serviceAccountName: {{ include "lagoon-remote.dbaasController.serviceAccountName" . }}
       terminationGracePeriodSeconds: 10
+{{- end }}

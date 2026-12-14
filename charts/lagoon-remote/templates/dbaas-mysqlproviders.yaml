@@ -1,3 +1,4 @@
+{{- if .Values.dbaasController.enabled -}}
 {{- range $providerSelector, $providerConnections := .Values.dbaasController.mysqlProviders }}
 {{- range $providerConnection := $providerConnections }}
 {{- if not $providerConnection.secretName }}
@@ -43,4 +44,5 @@ spec:
         {{- end }}
       enabled: {{ required (printf "enabled is required for connection in %s" $providerSelector) $providerConnection.enabled }}
   {{- end }}
+{{- end }}
 {{- end }}
