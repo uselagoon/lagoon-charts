@@ -1,0 +1,19 @@
+{{- $rc := mergeOverwrite (deepCopy .Values.remoteController) (deepCopy (index .Values "lagoon-build-deploy" | default dict)) }}
+{{- if $rc.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}
+  labels:
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
+spec:
+  type: {{ $rc.service.type }}
+  ports:
+  - port: {{ $rc.service.port }}
+    targetPort: https
+    protocol: TCP
+    name: https
+  selector:
+    {{- include "lagoon-remote.remoteController.selectorLabels" . | nindent 4 }}
+
+{{- end }}

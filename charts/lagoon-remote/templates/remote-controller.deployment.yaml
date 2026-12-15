@@ -1,15 +1,17 @@
-{{- $rabbitMQHostname := coalesce (.Values.global).rabbitMQHostname .Values.rabbitMQHostname }}
-{{- $rabbitMQTLSSecretName := coalesce (.Values.global.broker).tlsCA.secretName .Values.broker.tlsCA.secretName }}
+{{- $rc := mergeOverwrite (deepCopy .Values.remoteController) (deepCopy (index .Values "lagoon-build-deploy" | default dict)) }}
+{{- if $rc.enabled }}
+{{- $rabbitMQHostname := coalesce (.Values.global).rabbitMQHostname $rc.rabbitMQHostname }}
+{{- $rabbitMQTLSSecretName := coalesce (.Values.global.broker).tlsCA.secretName $rc.broker.tlsCA.secretName }}
 
-{{- $rabbitMQTLSEnabled := .Values.broker.tls.enabled }}
+{{- $rabbitMQTLSEnabled := $rc.broker.tls.enabled }}
 {{- if (.Values.global.broker).tls.enabled }}
 {{- $rabbitMQTLSEnabled = (.Values.global.broker).tls.enabled }}
 {{- end }}
-{{- $rabbitMQTLSCAEnabled := .Values.broker.tlsCA.enabled }}
+{{- $rabbitMQTLSCAEnabled := $rc.broker.tlsCA.enabled }}
 {{- if (.Values.global.broker).tlsCA.enabled }}
 {{- $rabbitMQTLSCAEnabled = (.Values.global.broker).tlsCA.enabled }}
 {{- end }}
-{{- $rabbitMQTLSVerifyPeer := .Values.broker.tls.verifyPeer | quote }}
+{{- $rabbitMQTLSVerifyPeer := $rc.broker.tls.verifyPeer | quote }}
 {{- if (.Values.global.broker).tls.verifyPeer }}
 {{- $rabbitMQTLSVerifyPeer = (.Values.global.broker).tls.verifyPeer | quote }}
 {{- end }}
@@ -17,33 +19,33 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "lagoon-build-deploy.fullname" . }}
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}
   labels:
-    {{- include "lagoon-build-deploy.labels" . | nindent 4 }}
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
 spec:
   selector:
     matchLabels:
-      {{- include "lagoon-build-deploy.selectorLabels" . | nindent 6 }}
+      {{- include "lagoon-remote.remoteController.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/remote-controller.secret.yaml") . | sha256sum }}
       labels:
-        {{- include "lagoon-build-deploy.selectorLabels" . | nindent 8 }}
+        {{- include "lagoon-remote.remoteController.selectorLabels" . | nindent 8 }}
     spec:
-      {{- with .Values.imagePullSecrets }}
+      {{- with $rc.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "lagoon-build-deploy.serviceAccountName" . }}
+      serviceAccountName: {{ include "lagoon-remote.remoteController.serviceAccountName" . }}
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- toYaml $rc.podSecurityContext | nindent 8 }}
       containers:
       - name: manager
         securityContext:
-          {{- toYaml .Values.securityContext | nindent 10 }}
-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion}}"
-        imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- toYaml $rc.securityContext | nindent 10 }}
+        image: "{{ $rc.image.repository }}:{{ $rc.image.tag | default .Chart.AppVersion}}"
+        imagePullPolicy: {{ $rc.image.pullPolicy }}
         command:
         - /manager
         ports:
@@ -55,215 +57,215 @@ spec:
         {{- if $rabbitMQTLSEnabled }}
         - "--rabbitmq-tls"
         {{- end }}
-        {{- if .Values.harbor.enabled }}
+        {{- if $rc.harbor.enabled }}
         - "--enable-harbor=true"
-        - "--harbor-url={{ .Values.harbor.host }}"
-        - "--harbor-api={{ .Values.harbor.host }}/api"
-        {{- if .Values.harbor.rotationCron }}
-        - "--harbor-credential-cron={{ .Values.harbor.rotationCron }}"
+        - "--harbor-url={{ $rc.harbor.host }}"
+        - "--harbor-api={{ $rc.harbor.host }}/api"
+        {{- if $rc.harbor.rotationCron }}
+        - "--harbor-credential-cron={{ $rc.harbor.rotationCron }}"
         {{- end }}
-        {{- if .Values.harbor.robotAccountExpiration }}
-        - "--harbor-robot-account-expiry={{ .Values.harbor.robotAccountExpiration }}"
+        {{- if $rc.harbor.robotAccountExpiration }}
+        - "--harbor-robot-account-expiry={{ $rc.harbor.robotAccountExpiration }}"
         {{- end }}
-        {{- if .Values.harbor.robotAccountExpiryInterval }}
-        - "--harbor-expiry-interval={{ .Values.harbor.robotAccountExpiryInterval }}"
+        {{- if $rc.harbor.robotAccountExpiryInterval }}
+        - "--harbor-expiry-interval={{ $rc.harbor.robotAccountExpiryInterval }}"
         {{- end }}
-        {{- if .Values.harbor.robotRotateInterval }}
-        - "--harbor-rotate-interval={{ .Values.harbor.robotRotateInterval }}"
+        {{- if $rc.harbor.robotRotateInterval }}
+        - "--harbor-rotate-interval={{ $rc.harbor.robotRotateInterval }}"
         {{- end }}
-        {{- if .Values.enableHarborRepositoryCleanUp }}
+        {{- if $rc.enableHarborRepositoryCleanUp }}
         - "--cleanup-harbor-repository-on-delete"
         {{- end }}
         {{- end }}
-        {{- if .Values.enableExpiredNamespaceCleanup }}
+        {{- if $rc.enableExpiredNamespaceCleanup }}
         - "--enable-namespace-cleanup"
         {{- end }}
-        {{- if .Values.expiredNamespaceCleanupCron }}
-        - "--namespace-cleanup-cron={{ .Values.expiredNamespaceCleanupCron }}"
+        {{- if $rc.expiredNamespaceCleanupCron }}
+        - "--namespace-cleanup-cron={{ $rc.expiredNamespaceCleanupCron }}"
         {{- end }}
-        {{- if .Values.rootlessBuildPods }}
+        {{- if $rc.rootlessBuildPods }}
         - "--build-pod-run-as-user=10000"
         - "--build-pod-run-as-group=0"
         - "--build-pod-fs-group=10001"
         {{- end }}
-        {{- if .Values.enablePodProxy }}
+        {{- if $rc.enablePodProxy }}
         - "--enable-pod-proxy"
         {{- end }}
-        {{- if .Values.podsUseDifferentProxy }}
+        {{- if $rc.podsUseDifferentProxy }}
         - "--pods-use-different-proxy"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagForceRootlessWorkload }}
+        {{- with $rc.lagoonFeatureFlagForceRootlessWorkload }}
         - "--lagoon-feature-flag-force-rootless-workload={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagDefaultRootlessWorkload }}
+        {{- with $rc.lagoonFeatureFlagDefaultRootlessWorkload }}
         - "--lagoon-feature-flag-default-rootless-workload={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagForceIsolationNetworkPolicy }}
+        {{- with $rc.lagoonFeatureFlagForceIsolationNetworkPolicy }}
         - "--lagoon-feature-flag-force-isolation-network-policy={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagDefaultIsolationNetworkPolicy }}
+        {{- with $rc.lagoonFeatureFlagDefaultIsolationNetworkPolicy }}
         - "--lagoon-feature-flag-default-isolation-network-policy={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagForceInsights }}
+        {{- with $rc.lagoonFeatureFlagForceInsights }}
         - "--lagoon-feature-flag-force-insights={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagDefaultInsights }}
+        {{- with $rc.lagoonFeatureFlagDefaultInsights }}
         - "--lagoon-feature-flag-default-insights={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagForceRWX2RWO }}
+        {{- with $rc.lagoonFeatureFlagForceRWX2RWO }}
         - "--lagoon-feature-flag-force-rwx-rwo={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagDefaultRWX2RWO }}
+        {{- with $rc.lagoonFeatureFlagDefaultRWX2RWO }}
         - "--lagoon-feature-flag-default-rwx-rwo={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagBackupWeeklyRandom }}
+        {{- with $rc.lagoonFeatureFlagBackupWeeklyRandom }}
         - "--lagoon-feature-flag-backup-weekly-random={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonFeatureFlagSupportK8upV2 }}
+        {{- with $rc.lagoonFeatureFlagSupportK8upV2 }}
         - "--lagoon-feature-flag-support-k8upv2={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultSchedule }}
+        {{- with $rc.lagoonBackupDefaultSchedule }}
         - "--backup-default-schedule={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultHourlyRetention }}
+        {{- with $rc.lagoonBackupDefaultHourlyRetention }}
         - "--backup-default-hourly-retention={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultDailyRetention }}
+        {{- with $rc.lagoonBackupDefaultDailyRetention }}
         - "--backup-default-daily-retention={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultWeeklyRetention }}
+        {{- with $rc.lagoonBackupDefaultWeeklyRetention }}
         - "--backup-default-weekly-retention={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultMonthlyRetention }}
+        {{- with $rc.lagoonBackupDefaultMonthlyRetention }}
         - "--backup-default-monthly-retention={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultDevelopmentSchedule }}
+        {{- with $rc.lagoonBackupDefaultDevelopmentSchedule }}
         - "--backup-default-dev-schedule={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultDevelopmentRetention }}
+        {{- with $rc.lagoonBackupDefaultDevelopmentRetention }}
         - "--backup-default-dev-retention={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultPullrequestSchedule }}
+        {{- with $rc.lagoonBackupDefaultPullrequestSchedule }}
         - "--backup-default-pr-schedule={{ . }}"
         {{- end }}
-        {{- with .Values.lagoonBackupDefaultPullrequestRetention }}
+        {{- with $rc.lagoonBackupDefaultPullrequestRetention }}
         - "--backup-default-pr-retention={{ . }}"
         {{- end }}
-        {{- with .Values.nativeCronPodMinFrequency }}
+        {{- with $rc.nativeCronPodMinFrequency }}
         - "--native-cron-pod-min-frequency={{ . }}"
         {{- end }}
-        {{- with or .Values.qos.maxBuilds .Values.QoSMaxBuilds }}
+        {{- with or $rc.qos.maxBuilds $rc.QoSMaxBuilds }}
         - "--qos-max-builds={{ . }}"
         {{- end }}
-        {{- with .Values.qos.totalBuilds }}
+        {{- with $rc.qos.totalBuilds }}
         - "--qos-total-builds={{ . }}"
         {{- end }}
-        {{- with or .Values.qos.defaultBuildPriority .Values.QoSDefault }}
+        {{- with or $rc.qos.defaultBuildPriority $rc.QoSDefault }}
         - "--qos-default={{ . }}"
         {{- end }}
-        {{- with .Values.qos.enableTaskQoS }}
+        {{- with $rc.qos.enableTaskQoS }}
         - "--enable-task-qos={{ . }}"
         {{- end }}
-        {{- with .Values.qos.qosMaxTasks }}
+        {{- with $rc.qos.qosMaxTasks }}
         - "--qos-max-tasks={{ . }}"
         {{- end }}
-        {{- with .Values.qos.qosMaxNamespaceTasks }}
+        {{- with $rc.qos.qosMaxNamespaceTasks }}
         - "--qos-max-namespace-tasks={{ . }}"
         {{- end }}
-        {{- with .Values.timeoutForLongRunningBuildPods }}
+        {{- with $rc.timeoutForLongRunningBuildPods }}
         - "--timeout-longrunning-build-pod-cleanup={{ . }}"
         {{- end }}
-        {{- with .Values.timeoutForLongRunningTaskPods }}
+        {{- with $rc.timeoutForLongRunningTaskPods }}
         - "--timeout-longrunning-task-pod-cleanup={{ . }}"
         {{- end }}
-        {{- with .Values.unauthenticatedRegistry }}
+        {{- with $rc.unauthenticatedRegistry }}
         - "--unauthenticated-registry={{ . }}"
         {{- end }}
-        {{- with .Values.extraArgs }}
+        {{- with $rc.extraArgs }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
         env:
-        {{- with .Values.extraEnvs }}
+        {{- with $rc.extraEnvs }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
         - name: LAGOON_TARGET_NAME
-          value: {{ required "A valid .Values.lagoonTargetName required!" .Values.lagoonTargetName | quote }}
-        {{- with .Values.overrideBuildDeployImage }}
+          value: {{ required "A valid $rc.lagoonTargetName required!" $rc.lagoonTargetName | quote }}
+        {{- with $rc.overrideBuildDeployImage }}
         - name: OVERRIDE_BUILD_DEPLOY_DIND_IMAGE
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.sshPortalHost | default .Values.taskSSHHost}}
+        {{- with $rc.sshPortalHost | default $rc.taskSSHHost}}
         - name: LAGOON_CONFIG_SSH_HOST
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.sshPortalPort | default .Values.taskSSHPort }}
+        {{- with $rc.sshPortalPort | default $rc.taskSSHPort }}
         - name: LAGOON_CONFIG_SSH_PORT
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.lagoonTokenHost | default .Values.taskSSHHost }}
+        {{- with $rc.lagoonTokenHost | default $rc.taskSSHHost }}
         - name: LAGOON_CONFIG_TOKEN_HOST
           value: {{ . | quote }}
         - name: TASK_SSH_HOST
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.lagoonTokenPort | default .Values.taskSSHPort }}
+        {{- with $rc.lagoonTokenPort | default $rc.taskSSHPort }}
         - name: LAGOON_CONFIG_TOKEN_PORT
           value: {{ . | quote }}
         - name: TASK_SSH_PORT
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.lagoonAPIHost | default .Values.taskAPIHost }}
+        {{- with $rc.lagoonAPIHost | default $rc.taskAPIHost }}
         - name: LAGOON_CONFIG_API_HOST
           value: {{ . | quote }}
         - name: TASK_API_HOST
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.httpProxy }}
+        {{- with $rc.httpProxy }}
         - name: HTTP_PROXY
           value: {{ . | quote }}
         - name: http_proxy
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.httpsProxy }}
+        {{- with $rc.httpsProxy }}
         - name: HTTPS_PROXY
           value: {{ . | quote }}
         - name: https_proxy
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.noProxy }}
+        {{- with $rc.noProxy }}
         - name: NO_PROXY
           value: {{ . | quote }}
         - name: no_proxy
           value: {{ . | quote }}
         {{- end }}
-        {{- if .Values.podsUseDifferentProxy }}
-        {{- with .Values.podHTTPProxy }}
+        {{- if $rc.podsUseDifferentProxy }}
+        {{- with $rc.podHTTPProxy }}
         - name: LAGOON_HTTP_PROXY
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.podHTTPSProxy }}
+        {{- with $rc.podHTTPSProxy }}
         - name: LAGOON_HTTPS_PROXY
           value: {{ . | quote }}
         {{- end }}
-        {{- with .Values.podNoProxy }}
+        {{- with $rc.podNoProxy }}
         - name: LAGOON_NO_PROXY
           value: {{ . | quote }}
         {{- end }}
         {{- end }}
-        {{- with .Values.adminLagoonFeatureFlag.containerMemoryLimit }}
+        {{- with $rc.adminLagoonFeatureFlag.containerMemoryLimit }}
         - name: ADMIN_LAGOON_FEATURE_FLAG_CONTAINER_MEMORY_LIMIT
           value: {{ . | quote}}
         {{- end }}
-        {{- with .Values.adminLagoonFeatureFlag.ephemeralStorageRequests }}
+        {{- with $rc.adminLagoonFeatureFlag.ephemeralStorageRequests }}
         - name: ADMIN_LAGOON_FEATURE_FLAG_EPHEMERAL_STORAGE_REQUESTS
           value: {{ . | quote}}
         {{- end }}
-        {{- with .Values.adminLagoonFeatureFlag.ephemeralStorageLimit }}
+        {{- with $rc.adminLagoonFeatureFlag.ephemeralStorageLimit }}
         - name: ADMIN_LAGOON_FEATURE_FLAG_EPHEMERAL_STORAGE_LIMIT
           value: {{ . | quote}}
         {{- end }}
         - name: PENDING_MESSAGE_CRON
-          value: {{ .Values.pendingMessageCron | quote }}
+          value: {{ $rc.pendingMessageCron | quote }}
         - name: RABBITMQ_HOSTNAME
           value: {{ required "A valid rabbitMQHostname required!" $rabbitMQHostname | quote }}
         {{- if $rabbitMQTLSCAEnabled }}
@@ -275,27 +277,27 @@ spec:
         - name: RABBITMQ_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ include "lagoon-build-deploy.fullname" . }}
+              name: {{ include "lagoon-remote.remoteController.fullname" . }}
               key: RABBITMQ_PASSWORD
         - name: RABBITMQ_USERNAME
           valueFrom:
             secretKeyRef:
-              name: {{ include "lagoon-build-deploy.fullname" . }}
+              name: {{ include "lagoon-remote.remoteController.fullname" . }}
               key: RABBITMQ_USERNAME
-        {{- if .Values.harbor.enabled }}
+        {{- if $rc.harbor.enabled }}
         - name: HARBOR_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ include "lagoon-build-deploy.fullname" . }}
+              name: {{ include "lagoon-remote.remoteController.fullname" . }}
               key: HARBOR_PASSWORD
         - name: HARBOR_USERNAME
           valueFrom:
             secretKeyRef:
-              name: {{ include "lagoon-build-deploy.fullname" . }}
+              name: {{ include "lagoon-remote.remoteController.fullname" . }}
               key: HARBOR_USERNAME
         {{- end }}
         - name: NAMESPACE_PREFIX
-          value: {{ .Values.namespacePrefix | quote }}
+          value: {{ $rc.namespacePrefix | quote }}
         - name: CONTROLLER_NAMESPACE
           valueFrom:
             fieldRef:
@@ -303,26 +305,28 @@ spec:
         volumeMounts:
         {{- if $rabbitMQTLSCAEnabled }}
         - mountPath: /ca.crt
-          name: {{ include "lagoon-build-deploy.fullname" . }}-amqp-tls
+          name: {{ include "lagoon-remote.remoteController.fullname" . }}-amqp-tls
           subPath: ca.crt
         {{- end }}
         resources:
-          {{- toYaml .Values.resources | nindent 10 }}
+          {{- toYaml $rc.resources | nindent 10 }}
       volumes:
       {{- if $rabbitMQTLSCAEnabled }}
-      - name: {{ include "lagoon-build-deploy.fullname" . }}-amqp-tls
+      - name: {{ include "lagoon-remote.remoteController.fullname" . }}-amqp-tls
         secret:
           secretName: {{ $rabbitMQTLSSecretName }}
       {{- end }}
-      {{- with .Values.nodeSelector }}
+      {{- with $rc.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-    {{- with .Values.affinity }}
+    {{- with $rc.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
     {{- end }}
-    {{- with .Values.tolerations }}
+    {{- with $rc.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
     {{- end }}
+
+{{- end }}

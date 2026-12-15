@@ -1,0 +1,26 @@
+{{- $rc := mergeOverwrite (deepCopy .Values.remoteController) (deepCopy (index .Values "lagoon-build-deploy" | default dict)) }}
+{{- if $rc.enabled }}
+{{- if $rc.enableServiceMonitor }}
+kind: ServiceMonitor
+apiVersion: monitoring.coreos.com/v1
+metadata:
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}
+  labels:
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
+spec:
+  endpoints:
+    - interval: {{ $rc.metrics.interval }}
+      path: /metrics
+      port: https
+      scheme: https
+      bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tlsConfig:
+        insecureSkipVerify: true
+  namespaceSelector:
+    matchNames:
+      - lagoon
+  selector:
+    matchLabels:
+      {{- include "lagoon-remote.remoteController.selectorLabels" . | nindent 6 }}
+{{- end }}
+{{- end }}

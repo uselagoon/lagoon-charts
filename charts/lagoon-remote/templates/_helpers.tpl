@@ -309,3 +309,38 @@ app.kubernetes.io/name: {{ include "lagoon-remote.name" . }}
 app.kubernetes.io/component: {{ include "lagoon-remote.sysctlConfigure.fullname" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+{{/*
+Create the name of the service account to use for remoteController.
+*/}}
+{{- define "lagoon-remote.remoteController.serviceAccountName" -}}
+{{- $rc := mergeOverwrite (deepCopy .Values.remoteController) (deepCopy (index .Values "lagoon-build-deploy" | default dict)) }}
+{{- default (include "lagoon-remote.remoteController.fullname" .) $rc.serviceAccount.name }}
+{{- end }}
+
+{{/*
+Create a default fully qualified app name for remoteController.
+*/}}
+{{- define "lagoon-remote.remoteController.fullname" -}}
+{{- include "lagoon-remote.fullname" . }}-remote-controller
+{{- end }}
+
+{{/*
+Common labels remoteController.
+*/}}
+{{- define "lagoon-remote.remoteController.labels" -}}
+helm.sh/chart: {{ include "lagoon-remote.chart" . }}
+{{ include "lagoon-remote.remoteController.selectorLabels" . }}
+{{- if .Chart.AppVersion }}
+app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
+{{- end }}
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
+Selector labels remoteController.
+*/}}
+{{- define "lagoon-remote.remoteController.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "lagoon-remote.name" . }}
+app.kubernetes.io/component: {{ include "lagoon-remote.remoteController.fullname" . }}
+app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

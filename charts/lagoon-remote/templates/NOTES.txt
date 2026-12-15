@@ -26,8 +26,4 @@ Lagoon Remote configured.
 
 Please ensure you install the updated CRDs manually after installing this release:
 
-{{- range $i, $dep := .Chart.Dependencies }}
-{{- if eq $dep.Name "lagoon-build-deploy" }}
-helm show crds lagoon/lagoon-build-deploy --version {{ $dep.Version }} | kubectl apply -f -
-{{- end }}
-{{- end }}
+helm show crds lagoon/lagoon-remote --version {{ .Chart.Version }} | kubectl apply -f -

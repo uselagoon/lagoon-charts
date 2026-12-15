@@ -48,14 +48,14 @@ OVERRIDE_ACTIVE_STANDBY_TASK_IMAGE =
 # controller default (uselagoon/task-projectclone:${lagoonVersion}).
 OVERRIDE_PROJECTCLONE_TASK_IMAGE =
 # Overrides the image tag for uselagoon/remote-controller whose default is
-# the lagoon-build-deploy chart appVersion.
+# the remote-controller image version.
 OVERRIDE_REMOTE_CONTROLLER_IMAGETAG =
 # Overrides the image repository for uselagoon/remote-controller whose default
 # is uselagoon/remote-controller.
 OVERRIDE_REMOTE_CONTROLLER_IMAGE_REPOSITORY =
-# If set, sets the lagoon-build-deploy chart .Value.rootless=true.
+# If set, sets the lagoon-remote chart .Value.remoteController.rootlessBuildPods=true.
 REMOTE_CONTROLLER_ROOTLESS_BUILD_PODS =
-# Control the feature flags on the lagoon-build-deploy chart. Valid values: `enabled` or `disabled`.
+# Control the feature flags on the remote-controller in the lagoon-remote chart. Valid values: `enabled` or `disabled`.
 LAGOON_FEATURE_FLAG_DEFAULT_ROOTLESS_WORKLOAD = enabled
 LAGOON_FEATURE_FLAG_DEFAULT_ISOLATION_NETWORK_POLICY = enabled
 LAGOON_FEATURE_FLAG_DEFAULT_RWX_TO_RWO = enabled
@@ -87,17 +87,15 @@ INSTALL_LAGOON_DEPENDENCIES = true
 # don't install stable charts by default
 INSTALL_STABLE_CORE = false
 INSTALL_STABLE_REMOTE = false
-INSTALL_STABLE_BUILDDEPLOY = false
 
 # unset will install latest released chart version
 STABLE_CORE_CHART_VERSION = 
 STABLE_REMOTE_CHART_VERSION = 
-STABLE_BUILDDEPLOY_CHART_VERSION = 
 
 # verions of core before this version didn't use tls on the broker by default
-# setting this ensures that when the lagoon-build-deploy chart is installed with the stable flag
+# setting this ensures that when the lagoon-remote chart is installed with the stable flag
 # that if the core version is one that didn't have broker tls enabled in stable
-# that it will disable the broker tls settings in lagoon-build-deploy
+# that it will disable the broker tls settings in the remote-controller
 STABLE_CORE_CHART_VERSION_PRE_BROKER_TLS = 1.52.0
 
 # versions of core before this version had the nats tls certs defined in the linter values
@@ -569,7 +567,7 @@ generate-ca:
 
 .PHONY: install-lagoon-dependencies
 # this will install all the Lagoon dependencies prior to anything related to Lagoon being installed
-# this allows for only Lagoon core, remote, or the build-deploy chart to be installed or upgraded without having
+# this allows for only Lagoon core or remote to be installed or upgraded without having
 # to re-run all the initial dependencies
 install-lagoon-dependencies: install-registry install-minio install-bulk-storageclass
 ifeq ($(INSTALL_MAILPIT),true)
@@ -604,12 +602,12 @@ install-lagoon-dependencies: install-k8upv2
 endif 
 endif
 
-# this installs lagoon-core, lagoon-remote, and lagoon-build-deploy, and if dependencies required will install them too
+# this installs lagoon-core and lagoon-remote, and if dependencies required will install them too
 .PHONY: install-lagoon
 ifeq ($(INSTALL_LAGOON_DEPENDENCIES),true)
 install-lagoon: install-lagoon-dependencies
 endif
-install-lagoon: install-lagoon-core install-lagoon-remote install-lagoon-build-deploy
+install-lagoon: install-lagoon-core install-lagoon-remote
 
 # this is only used by lint tests at the moment
 .PHONY: install-lagoon-certs
@@ -809,7 +807,32 @@ endif
 		--timeout $(TIMEOUT) \
 		$$([ $(INSTALL_STABLE_REMOTE) = true ] && [ $(STABLE_REMOTE_CHART_VERSION) ] && echo '--version=$(STABLE_REMOTE_CHART_VERSION)') \
 		$$(if [ $(INSTALL_STABLE_REMOTE) = true ]; then echo '--values https://raw.githubusercontent.com/uselagoon/lagoon-charts/refs/tags/lagoon-remote-$(STABLE_REMOTE_CHART_VERSION)/charts/lagoon-remote/ci/linter-values.yaml'; else echo '--values ./charts/lagoon-remote/ci/linter-values.yaml'; fi) \
-		--set "lagoon-build-deploy.enabled=false" \
+		--set "remoteController.enabled=true" \
+		--set "remoteController.lagoonTargetName=ci-local-control-k8s" \
+		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set remoteController.sshPortalHost=$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.status.loadBalancer.ingress[0].ip}')") \
+		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set remoteController.sshPortalPort=$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.spec.ports[0].port}')") \
+		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set remoteController.lagoonTokenHost=$$($(KUBECTL) -n lagoon-core get services lagoon-core-ssh-token -o jsonpath='{.status.loadBalancer.ingress[0].ip}')") \
+		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set remoteController.lagoonTokenPort=$$($(KUBECTL) -n lagoon-core get services lagoon-core-ssh-token -o jsonpath='{.spec.ports[0].port}')") \
+		$$([ $(REMOTE_CONTROLLER_K8UP_VERSION) = "v2" ] && [ $(INSTALL_K8UP) = true ] && \
+			echo "--set remoteController.extraArgs={--cleanup-harbor-repository-on-delete,--lagoon-feature-flag-support-k8upv2}" || \
+			echo "--set remoteController.extraArgs={--cleanup-harbor-repository-on-delete}") \
+		$$([ $(REMOTE_CONTROLLER_K8UP_VERSION) = "v2" ] && [ $(INSTALL_K8UP) = true ] && \
+			echo "--set remoteController.extraEnvs[0].name=LAGOON_FEATURE_FLAG_DEFAULT_K8UP_V2,remoteController.extraEnvs[0].value=enabled") \
+		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "remoteController.harbor.enabled=true") \
+		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "remoteController.harbor.adminPassword=Harbor12345") \
+		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "remoteController.harbor.adminUser=admin") \
+		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "remoteController.harbor.host=https://registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io") \
+		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = true ] && echo --set "remoteController.unauthenticatedRegistry=registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io") \
+		$$([ $(OVERRIDE_REMOTE_CONTROLLER_IMAGETAG) ] && [ $(INSTALL_STABLE_REMOTE) != true ] && echo '--set remoteController.image.tag=$(OVERRIDE_REMOTE_CONTROLLER_IMAGETAG)') \
+		$$([ $(OVERRIDE_REMOTE_CONTROLLER_IMAGE_REPOSITORY) ] && [ $(INSTALL_STABLE_REMOTE) != true ] && echo '--set remoteController.image.repository=$(OVERRIDE_REMOTE_CONTROLLER_IMAGE_REPOSITORY)') \
+		--set remoteController.image.pullPolicy=Always \
+		$$([ $(REMOTE_CONTROLLER_ROOTLESS_BUILD_PODS) ] && echo '--set remoteController.rootlessBuildPods=true') \
+		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_ROOTLESS_WORKLOAD) ] && echo '--set remoteController.lagoonFeatureFlagDefaultRootlessWorkload=$(LAGOON_FEATURE_FLAG_DEFAULT_ROOTLESS_WORKLOAD)') \
+		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_ISOLATION_NETWORK_POLICY) ] && echo '--set remoteController.lagoonFeatureFlagDefaultIsolationNetworkPolicy=$(LAGOON_FEATURE_FLAG_DEFAULT_ISOLATION_NETWORK_POLICY)') \
+		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_RWX_TO_RWO) ] && echo '--set remoteController.lagoonFeatureFlagDefaultRWX2RWO=$(LAGOON_FEATURE_FLAG_DEFAULT_RWX_TO_RWO)') \
+		$$([ $(ENABLE_INSIGHTS) = true ] && echo '--set remoteController.lagoonFeatureFlagDefaultInsights=enabled') \
+		--set "remoteController.lagoonAPIHost=$$([ $(LAGOON_CORE_USE_HTTPS) = true ] && echo "https" || echo "http")://lagoon-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
+		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set remoteController.enableServiceMonitor=true') \
 		--set "dockerHost.registry=registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
 		--set "global.rabbitMQPassword=$$($(KUBECTL) -n lagoon-core get secret lagoon-core-broker -o json | $(JQ) -r '.data.RABBITMQ_PASSWORD | @base64d')" \
 		$$([ $(INSTALL_MARIADB_PROVIDER) = true ] && echo '--set dbaas-operator.mariadbProviders.development.environment=development') \
@@ -863,70 +886,8 @@ endif
 	# they are installed as a secret directly since STABLE_REMOTE_CHART_VERSION_PRE_NATS_TLS
 	$(MAKE) install-lagoon-remote-certs
 
-# The following target should only be called as a dependency of lagoon-remote
-# Do not install without lagoon-core
-#
-.PHONY: install-lagoon-build-deploy
-install-lagoon-build-deploy:
-ifneq ($(INSTALL_STABLE_BUILDDEPLOY),true)
-	$(HELM) dependency build ./charts/lagoon-build-deploy/
-else
-ifeq (,$(subst ",,$(STABLE_CORE_CHART_VERSION)))
-	$(eval STABLE_CORE_CHART_VERSION = $(shell $(HELM) search repo lagoon/lagoon-core -o json | $(JQ) -r '.[]|.version'))
-endif
-ifeq (,$(subst ",,$(STABLE_BUILDDEPLOY_CHART_VERSION)))
-	$(eval STABLE_BUILDDEPLOY_CHART_VERSION := $(shell $(HELM) search repo lagoon/lagoon-build-deploy -o json | $(JQ) -r '.[]|.version'))
-endif
-endif
-	$(HELM) upgrade \
-		--install \
-		--create-namespace \
-		--namespace lagoon \
-		--wait \
-		--timeout $(TIMEOUT) \
-		$$([ $(INSTALL_STABLE_BUILDDEPLOY) = true ] && [ $(STABLE_BUILDDEPLOY_CHART_VERSION) ] && echo '--version=$(STABLE_BUILDDEPLOY_CHART_VERSION)') \
-		$$(if [ $(INSTALL_STABLE_BUILDDEPLOY) = true ]; then echo '--values https://raw.githubusercontent.com/uselagoon/lagoon-charts/refs/tags/lagoon-build-deploy-$(STABLE_BUILDDEPLOY_CHART_VERSION)/charts/lagoon-build-deploy/ci/linter-values.yaml'; else echo '--values ./charts/lagoon-build-deploy/ci/linter-values.yaml'; fi) \
-		--set "rabbitMQPassword=$$($(KUBECTL) -n lagoon-core get secret lagoon-core-broker -o json | $(JQ) -r '.data.RABBITMQ_PASSWORD | @base64d')" \
-		--set "lagoonFeatureFlagEnableQoS=true" \
-		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set sshPortalHost=$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.status.loadBalancer.ingress[0].ip}')") \
-		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set sshPortalPort=$$($(KUBECTL) -n lagoon get services lagoon-remote-ssh-portal -o jsonpath='{.spec.ports[0].port}')") \
-		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set lagoonTokenHost=$$($(KUBECTL) -n lagoon-core get services lagoon-core-ssh-token -o jsonpath='{.status.loadBalancer.ingress[0].ip}')") \
-		$$([ $(LAGOON_SSH_PORTAL_LOADBALANCER) ] && echo "--set lagoonTokenPort=$$($(KUBECTL) -n lagoon-core get services lagoon-core-ssh-token -o jsonpath='{.spec.ports[0].port}')") \
-		--set "QoSMaxBuilds=5" \
-		$$([ $(INSTALL_STABLE_CORE) = true ] && [ $(shell echo "[{\"version\":\"$(STABLE_CORE_CHART_VERSION)\"}]" | $(JQ) --arg target $(STABLE_CORE_CHART_VERSION_PRE_BROKER_TLS) 'def triple($$i): $$i | [splits("[.-]") | tonumber? // .];  map(select(triple(.version) <= triple($$target))) | length') = 1 ] && echo --set "rabbitMQHostname=lagoon-core-broker.lagoon-core.svc") \
-		$$([ $(INSTALL_STABLE_CORE) = true ] && [ $(shell echo "[{\"version\":\"$(STABLE_CORE_CHART_VERSION)\"}]" | $(JQ) --arg target $(STABLE_CORE_CHART_VERSION_PRE_BROKER_TLS) 'def triple($$i): $$i | [splits("[.-]") | tonumber? // .];  map(select(triple(.version) <= triple($$target))) | length') = 1 ] && echo --set "broker.tls.enabled=false") \
-		$$([ $(REMOTE_CONTROLLER_K8UP_VERSION) = "v2" ] && [ $(INSTALL_K8UP) = true ] && \
-			echo "--set extraArgs={--cleanup-harbor-repository-on-delete,--lagoon-feature-flag-support-k8upv2}" || \
-			echo "--set extraArgs={--cleanup-harbor-repository-on-delete}") \
-		$$([ $(REMOTE_CONTROLLER_K8UP_VERSION) = "v2" ] && [ $(INSTALL_K8UP) = true ] && \
-			echo "--set extraEnvs[0].name=LAGOON_FEATURE_FLAG_DEFAULT_K8UP_V2,extraEnvs[0].value=enabled") \
-		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "harbor.enabled=true") \
-		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "harbor.adminPassword=Harbor12345") \
-		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "harbor.adminUser=admin") \
-		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = false ] && echo --set "harbor.host=https://registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io") \
-		$$([ $(INSTALL_UNAUTHENTICATED_REGISTRY) = true ] && echo --set "unauthenticatedRegistry=registry.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io") \
-		$$([ $(OVERRIDE_REMOTE_CONTROLLER_IMAGETAG) ] && [ $(INSTALL_STABLE_BUILDDEPLOY) = false ] && echo '--set image.tag=$(OVERRIDE_REMOTE_CONTROLLER_IMAGETAG)') \
-		$$([ $(OVERRIDE_REMOTE_CONTROLLER_IMAGE_REPOSITORY) ] && [ $(INSTALL_STABLE_BUILDDEPLOY) = false ] && echo '--set image.repository=$(OVERRIDE_REMOTE_CONTROLLER_IMAGE_REPOSITORY)') \
-		--set image.pullPolicy=Always \
-		$$([ $(REMOTE_CONTROLLER_ROOTLESS_BUILD_PODS) ] && echo '--set rootlessBuildPods=true') \
-		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_ROOTLESS_WORKLOAD) ] && echo '--set lagoonFeatureFlagDefaultRootlessWorkload=$(LAGOON_FEATURE_FLAG_DEFAULT_ROOTLESS_WORKLOAD)') \
-		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_ISOLATION_NETWORK_POLICY) ] && echo '--set lagoonFeatureFlagDefaultIsolationNetworkPolicy=$(LAGOON_FEATURE_FLAG_DEFAULT_ISOLATION_NETWORK_POLICY)') \
-		$$([ $(LAGOON_FEATURE_FLAG_DEFAULT_RWX_TO_RWO) ] && echo '--set lagoonFeatureFlagDefaultRWX2RWO=$(LAGOON_FEATURE_FLAG_DEFAULT_RWX_TO_RWO)') \
-		$$([ $(ENABLE_INSIGHTS) = true ] && echo '--set lagoonFeatureFlagDefaultInsights=enabled') \
-		--set "lagoonAPIHost=$$([ $(LAGOON_CORE_USE_HTTPS) = true ] && echo "https" || echo "http")://lagoon-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
-		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set enableServiceMonitor=true') \
-		lagoon-build-deploy \
-		$$(if [ $(INSTALL_STABLE_BUILDDEPLOY) = true ]; then echo 'lagoon/lagoon-build-deploy'; else echo './charts/lagoon-build-deploy'; fi)
-ifeq ($(INSTALL_STABLE_BUILDDEPLOY),true)
-	$(HELM) show crds lagoon/lagoon-build-deploy $$([ $(STABLE_BUILDDEPLOY_CHART_VERSION) ] && echo '--version=$(STABLE_BUILDDEPLOY_CHART_VERSION)') | $(KUBECTL) apply -f -
-else
-	$(KUBECTL) apply -f ./charts/lagoon-build-deploy/crds/crd.lagoon.sh_lagoonbuilds.yaml
-	$(KUBECTL) apply -f ./charts/lagoon-build-deploy/crds/crd.lagoon.sh_lagoontasks.yaml
-endif
-
-# allow skipping registry install for install-lagoon-remote target
 ifneq ($(SKIP_INSTALL_REGISTRY),true)
-install-lagoon-build-deploy: install-registry
+install-lagoon-remote: install-registry
 endif
 
 #
