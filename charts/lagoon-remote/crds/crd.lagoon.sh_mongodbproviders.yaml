@@ -14,7 +14,23 @@ spec:
     singular: mongodbprovider
   scope: Namespaced
   versions:
-  - name: v1alpha1
+  - additionalPrinterColumns:
+    - jsonPath: .spec.selector
+      name: Selector
+      type: string
+    - jsonPath: .spec.connections[*].hostname
+      name: Hostname
+      type: string
+    - jsonPath: .spec.connections[*].port
+      name: Port
+      type: string
+    - jsonPath: .status.conditions[?(@.type=="Ready")].status
+      name: Ready
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
     schema:
       openAPIV3Schema:
         description: MongoDBProvider is the Schema for the mongodbproviders API

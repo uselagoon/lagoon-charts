@@ -548,7 +548,7 @@ dbaasController:
     repository: uselagoon/dbaas-controller
     pullPolicy: Always
     # Overrides the image tag whose default is the chart appVersion.
-    tag: "main"
+    tag: "pr-63"
 
   imagePullSecrets: []
   nameOverride: ""
