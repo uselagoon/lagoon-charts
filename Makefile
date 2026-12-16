@@ -417,18 +417,81 @@ install-mailpit:
 		mailpit \
 		jouve/mailpit
 
+MARIADB_NAMESPACE ?= mariadb
+MARIADB_RELEASENAME ?= mariadb
+MARIADB_SELECTOR ?= development
+
 .PHONY: install-mariadb
 install-mariadb:
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
-		--namespace mariadb \
+		--namespace $(MARIADB_NAMESPACE) \
 		--wait \
 		--timeout $(TIMEOUT) \
-		$$($(KUBECTL) get ns mariadb > /dev/null 2>&1 && echo --set auth.rootPassword=$$($(KUBECTL) get secret --namespace mariadb mariadb -o json | $(JQ) -r '.data."mariadb-root-password" | @base64d')) \
+		$$($(KUBECTL) get ns $(MARIADB_NAMESPACE) > /dev/null 2>&1 && echo --set auth.rootPassword=$$($(KUBECTL) get secret --namespace $(MARIADB_NAMESPACE) $(MARIADB_RELEASENAME) -o json | $(JQ) -r '.data."mariadb-root-password" | @base64d')) \
 		--version=$(MARIADB_VERSION) \
-		mariadb \
+		$(MARIADB_RELEASENAME) \
 		oci://registry-1.docker.io/cloudpirates/mariadb
+
+define MARIADB_PROVIDER_MANIFEST
+apiVersion: v1
+kind: Secret
+metadata:
+  name: @RELEASE@-dbaas-controller
+  namespace: $(REMOTE_NAMESPACE)
+type: Opaque
+stringData:
+  password: "@PASSWORD@"
+---
+apiVersion: mariadb.amazee.io/v1
+kind: MariaDBProvider
+metadata:
+  name: @RELEASE@
+spec:
+  environment: @SELECTOR@
+  hostname: @HOST@
+  password: "@PASSWORD@"
+  port: "3306"
+  user: root
+  type: generic
+---
+apiVersion: crd.lagoon.sh/v1alpha1
+kind: RelationalDatabaseProvider
+metadata:
+  name: @RELEASE@
+spec:
+  selector: @SELECTOR@
+  type: mysql
+  connections:
+    - name: @RELEASE@
+      hostname: @HOST@
+      port: 3306
+      username: root
+      passwordSecretRef:
+        name: @RELEASE@-dbaas-controller
+        namespace: $(REMOTE_NAMESPACE)
+      enabled: true
+endef
+export MARIADB_PROVIDER_MANIFEST
+
+# Installs an isolated mariadb (own release and namespace) and registers it
+# as a MariaDBProvider and RelationalDatabaseProvider. Usage:
+#   make install-mariadb-provider MARIADB_NAMESPACE=mariadb-extra MARIADB_RELEASENAME=mariadb-extra MARIADB_SELECTOR=development
+#   (MARIADB_SELECTOR sets the provider environment and selector; defaults to the release name)
+.PHONY: install-mariadb-provider
+install-mariadb-provider:
+ifeq ($(INSTALL_MARIADB_PROVIDER),true)
+	$(MAKE) install-mariadb MARIADB_NAMESPACE=$(MARIADB_NAMESPACE) MARIADB_RELEASENAME=$(MARIADB_RELEASENAME)
+	@set -e; \
+	release=$(MARIADB_RELEASENAME); \
+	host=$$($(KUBECTL) get svc --namespace $(MARIADB_NAMESPACE) -l app.kubernetes.io/instance=$$release -o jsonpath='{.items[0].metadata.name}').$(MARIADB_NAMESPACE).svc.cluster.local; \
+	password=$$($(KUBECTL) get secret --namespace $(MARIADB_NAMESPACE) $$release -o json | $(JQ) -r '.data."mariadb-root-password" | @base64d'); \
+	$(KUBECTL) create namespace $(REMOTE_NAMESPACE) --dry-run=client -o yaml | $(KUBECTL) apply -f -; \
+	printf '%s\n' "$$MARIADB_PROVIDER_MANIFEST" | sed -e "s|@RELEASE@|$$release|g" -e "s|@SELECTOR@|$(MARIADB_SELECTOR)|g" -e "s|@HOST@|$$host|g" -e "s|@PASSWORD@|$$password|g" | $(KUBECTL) apply -f -
+else
+	@echo "INSTALL_MARIADB_PROVIDER is not true, skipping"
+endif
 
 .PHONY: install-mariadb-lagoon-databases
 install-mariadb-lagoon-databases:
