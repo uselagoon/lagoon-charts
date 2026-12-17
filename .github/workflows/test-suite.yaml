@@ -205,12 +205,12 @@ jobs:
         kubectl describe pods --namespace=lagoon-core --selector=app.kubernetes.io/name=lagoon-test
         kubectl logs --namespace=lagoon-core --prefix --timestamps --tail=-1 --all-containers --selector=app.kubernetes.io/name=lagoon-test
 
-    - name: Inspect lagoon-remote and lagoon-build-deploy pods
+    - name: Inspect lagoon-remote pods
       if: failure()
       run: |
-        kubectl get pods -A -l 'app.kubernetes.io/instance in (lagoon-remote, lagoon-build-deploy)'
-        kubectl describe pods --namespace=lagoon -l 'app.kubernetes.io/instance in (lagoon-remote, lagoon-build-deploy)'
-        kubectl logs --namespace=lagoon --prefix --timestamps --tail=-1 --all-containers -l 'app.kubernetes.io/instance in (lagoon-remote, lagoon-build-deploy)'
+        kubectl get pods -A -l 'app.kubernetes.io/instance in (lagoon-remote)'
+        kubectl describe pods --namespace=lagoon -l 'app.kubernetes.io/instance in (lagoon-remote)'
+        kubectl logs --namespace=lagoon --prefix --timestamps --tail=-1 --all-containers -l 'app.kubernetes.io/instance in (lagoon-remote)'
 
     - name: Inspect lagoon-core pods
       if: failure()

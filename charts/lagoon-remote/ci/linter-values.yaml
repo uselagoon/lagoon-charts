@@ -6,16 +6,11 @@ global:
     tls:
       enabled: true
 
-lagoon-build-deploy:
-  enabled: true
+remoteController:
   lagoonTargetName: ci-local-control-k8s
   taskSSHHost: lagoon-core-ssh.lagoon.svc
   taskSSHPort: 2020
   taskAPIHost: http://lagoon-core-api.lagoon-core.svc:80
-  # remove on next release
-  rabbitMQUsername: lagoon
-  rabbitMQPassword: ci
-  rabbitMQHostname: lagoon-core-broker.lagoon-core.svc:5671
 
 dockerHost:
   image:

@@ -6,4 +6,3 @@ target-branch: main
 excluded-charts:
 - lagoon-logging
 - lagoon-logs-concentrator
-- lagoon-build-deploy

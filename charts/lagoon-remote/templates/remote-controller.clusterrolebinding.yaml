@@ -1,12 +1,14 @@
+{{- $rc := mergeOverwrite (deepCopy .Values.remoteController) (deepCopy (index .Values "lagoon-build-deploy" | default dict)) }}
+{{- if $rc.enabled }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ include "lagoon-build-deploy.fullname" . }}
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}
   labels:
-    {{- include "lagoon-build-deploy.labels" . | nindent 4 }}
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
 subjects:
 - kind: ServiceAccount
-  name: {{ include "lagoon-build-deploy.serviceAccountName" . }}
+  name: {{ include "lagoon-remote.remoteController.serviceAccountName" . }}
   namespace: {{ .Release.Namespace | quote }}
 roleRef:
   kind: ClusterRole
@@ -16,9 +18,9 @@ roleRef:
 kind: ClusterRole
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: {{ include "lagoon-build-deploy.fullname" . }}-builds
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}-builds
   labels:
-    {{- include "lagoon-build-deploy.labels" . | nindent 4 }}
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
     # Add these permissions to the "admin" and "edit" default roles.
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
@@ -30,9 +32,9 @@ rules:
 kind: ClusterRole
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: {{ include "lagoon-build-deploy.fullname" . }}-tasks
+  name: {{ include "lagoon-remote.remoteController.fullname" . }}-tasks
   labels:
-    {{- include "lagoon-build-deploy.labels" . | nindent 4 }}
+    {{- include "lagoon-remote.remoteController.labels" . | nindent 4 }}
     # Add these permissions to the "admin" and "edit" default roles.
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
@@ -40,3 +42,5 @@ rules:
 - apiGroups: ["crd.lagoon.sh"]
   resources: ["lagoontasks"]
   verbs: ["*"]
+
+{{- end }}
