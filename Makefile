@@ -162,7 +162,7 @@ PROMETHEUS_VERSION = 94.1.0
 # renovate: datasource=helm registryUrl=https://metallb.github.io/metallb depName=metallb
 METALLB_VERSION = v0.16.2
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=cert-manager
-CERTMANAGER_VERSION = v1.21.3
+CERTMANAGER_VERSION = v1.22.0
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=trust-manager
 TRUSTMANAGER_VERSION = v0.19.0
 # renovate: datasource=helm registryUrl=https://open-policy-agent.github.io/gatekeeper/charts depName=gatekeeper
