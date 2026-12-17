@@ -430,6 +430,90 @@ excludeRouterFieldRegexps: []
 #       ...
 #     </store>
 
+# Optional OpenTelemetry log export.
+#
+# When enabled, a Fluent Bit otlp-exporter is deployed and the logs-dispatcher
+# sends it a copy of all logs (the same records sent to the logs-concentrator).
+# The otlp-exporter ships them to an OTLP/HTTP endpoint using the Fluent Bit
+# opentelemetry output. It runs in parallel with the default forwarding and
+# does not block it if the endpoint is unavailable.
+otlpExporter:
+
+  enabled: false
+
+  name: otlp-exporter
+
+  replicaCount: 2
+
+  image:
+    repository: fluent/fluent-bit
+    pullPolicy: IfNotPresent
+    tag: "5.1.3"
+
+  # OTLP/HTTP endpoint hostname, e.g. otlp.example.com
+  host: ""
+  port: 443
+  tls: true
+  logsUri: /v1/logs
+
+  # Payload compression: gzip, zstd, or "" for none.
+  compress: gzip
+
+  # HTTP headers sent with each request. Values can reference environment
+  # variables set via extraEnvsFrom.
+  headers: {}
+  #   Authorization: Bearer ${OTLP_TOKEN}
+
+  # OTLP resource attributes added to every log record, e.g. to identify the
+  # source in the backend. Values are static strings; quote numbers
+  # (e.g. service.version: "1.0"), otherwise 1.0 is sent as "1".
+  resourceAttributes: {}
+  #   deployment.environment.name: production
+  #   k8s.cluster.name: my-cluster
+
+  # The service.name resource attribute of each record is
+  # <serviceName>-<log type>, where the log type is the first part of the
+  # record's index name: container (also Lagoon build logs), application,
+  # router, cdn or lagoon. E.g. lagoon-logging-container. This overrides
+  # service.name in resourceAttributes. Set to "" to use the service.name from
+  # resourceAttributes for all records instead.
+  serviceName: lagoon-logging
+
+  # Extra environment variables for the otlp-exporter, e.g. from a secret
+  # holding the OTLP_TOKEN referenced in headers.
+  extraEnvsFrom: []
+  # - secretRef:
+  #     name: lagoon-logging-otlp-exporter-env
+
+  # Lagoon build pods log one record per line. The otlp-exporter merges the
+  # lines of each build pod into one record per this many milliseconds.
+  buildLogsMergeMs: 5000
+
+  # Retries per chunk for failed requests to the OTLP endpoint.
+  retryLimit: 10
+
+  # Memory limit for records waiting to be sent by the otlp-exporter.
+  memBufLimit: 256MB
+
+  # Size of the in-memory buffer for the copy sent to the otlp-exporter, per
+  # logs-dispatcher fluentd worker (each pod runs 2 workers). When full, the
+  # oldest logs are dropped.
+  dispatcherBufferSize: 64MB
+
+  podAnnotations: {}
+
+  podSecurityContext: {}
+
+  securityContext: {}
+
+  resources: {}
+
+  nodeSelector: {}
+
+  tolerations: []
+
+  affinity: {}
+
 # Optional extra fluentd configuration.
 #
 # This adds a <label @EXTRACONF></label> section to the fluentd configuration
