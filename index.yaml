@@ -6847,6 +6847,36 @@ entries:
   lagoon-logging:
   - annotations:
       artifacthub.io/changes: |
+        - kind: added
+          description: optional OpenTelemetry (OTLP/HTTP) log export via a Fluent Bit otlp-exporter
+        - kind: added
+          description: otlp-exporter payload compression (gzip by default) and static OTLP resource attributes
+      artifacthub.io/containsSecurityUpdates: "false"
+    apiVersion: v2
+    appVersion: 4.11.4
+    created: "2026-12-17T18:24:42.907228239Z"
+    dependencies:
+    - condition: logging-operator.enabled
+      name: logging-operator
+      repository: oci://ghcr.io/kube-logging/helm-charts
+      version: 4.11.4
+    description: 'A Helm chart for Kubernetes which installs the Lagoon container
+      and router logs collection system. '
+    digest: d7bcdef1e0019cd6e59b78926be042eb07b48713adba0f5a3d02830697ae95f4
+    home: https://github.com/uselagoon/lagoon-charts
+    icon: https://raw.githubusercontent.com/uselagoon/lagoon-charts/main/icon.png
+    kubeVersion: '>= 1.25.0-0'
+    maintainers:
+    - email: scott.leggett@amazee.io
+      name: smlx
+      url: https://amazee.io
+    name: lagoon-logging
+    type: application
+    urls:
+    - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-logging-0.100.0/lagoon-logging-0.100.0.tgz
+    version: 0.100.0
+  - annotations:
+      artifacthub.io/changes: |
         - kind: fixed
           description: Container logs from pods with conflicting label keys (e.g. both `app` and `app.kubernetes.io/name`) are no longer rejected by OpenSearch. Configurable via resolveLabelKeyConflicts (enabled by default).
         - kind: added
@@ -18011,4 +18041,4 @@ entries:
     urls:
     - https://github.com/uselagoon/lagoon-charts/releases/download/lagoon-test-0.1.0/lagoon-test-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-07T23:59:32.505354689Z"
+generated: "2026-12-17T18:24:42.907877789Z"
