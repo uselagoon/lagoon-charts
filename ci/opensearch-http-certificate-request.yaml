@@ -1,0 +1,28 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: opensearch-http
+spec:
+  secretName: opensearch-http-tls
+  isCA: false
+  usages:
+    - server auth
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS8
+  commonName: "opensearch-cluster-master"
+  dnsNames:
+    - "localhost"
+    - "opensearch-cluster-master"
+    - "opensearch-cluster-master.opensearch"
+    - "opensearch-cluster-master.opensearch.svc"
+    - "opensearch-cluster-master.opensearch.svc.cluster.local"
+    - "opensearch-cluster-master-headless"
+    - "opensearch-cluster-master-headless.opensearch"
+    - "opensearch-cluster-master-headless.opensearch.svc"
+    - "opensearch-cluster-master-headless.opensearch.svc.cluster.local"
+  ipAddresses:
+    - "127.0.0.1"
+  issuerRef:
+    kind: ClusterIssuer
+    name: lagoon-testing-issuer

@@ -1,0 +1,45 @@
+# Any values defined here are not used anywhere other than lint/CI.
+lagoonLogs:
+  enabled: true
+  rabbitMQHost: lagoon-core-broker.lagoon-core.svc.cluster.local
+
+forward:
+  username: lintUser
+  password: lintPass
+  host: logs-concentrator-lagoon-logs-concentrator.logging.svc.cluster.local
+  sharedKey: lintShared
+  selfHostname: linthost
+  verifyConnectionAtStartup: false
+  tlsVerifyHostname: false
+  mTLS: true
+  tlsExistingSecret: logs-dispatcher-tls
+
+clusterName: ci-local-control-k8s
+
+fluentdReplicaCount: 1
+consolidateServiceIndices: true
+
+logging-operator:
+  monitoring:
+    serviceMonitor:
+      enabled: false
+
+logsDispatcher:
+  serviceMonitor:
+    enabled: false
+  replicaCount: 1
+  buffer:
+    size: 4Gi
+
+cdnLogsCollector:
+  enabled: false
+
+otlpExporter:
+  enabled: false
+
+excludeNamespaceRegexps:
+- ^kube-system$
+- ^monitoring$
+
+testFixtures:
+  create: true

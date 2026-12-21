@@ -119,6 +119,10 @@ INSTALL_MONGODB_PROVIDER = true
 
 INSTALL_LAGOON_CORE_DATABASES = false
 
+# install opensearch, opensearch-dashboards (keycloak oauth), lagoon-logging and
+# lagoon-opensearch-sync in lagoon-core
+INSTALL_OPENSEARCH = false
+
 LOGS2SLACK_DISABLED = false
 LOGS2EMAIL_DISABLED = false
 LOGS2ROCKETCHAT_DISABLED = true
@@ -556,6 +560,77 @@ install-k8upv2:
 		k8upv2 \
 		k8up/k8up
 
+.PHONY: install-opensearch
+install-opensearch:
+	@$(KUBECTL) create namespace opensearch 2>/dev/null || true
+	@$(KUBECTL) -n opensearch apply -f ci/opensearch-http-certificate-request.yaml
+	@$(KUBECTL) -n opensearch wait --for=condition=Ready certificate/opensearch-http --timeout=120s
+	$(KUBECTL) -n opensearch create secret generic opensearch-security-internalusers \
+		--from-file=internal_users.yml=ci/opensearch-internal-users.yml \
+		--dry-run=client -o yaml | $(KUBECTL) -n opensearch apply -f -
+	export INGRESS_IP="$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" && \
+		$$(envsubst '$$INGRESS_IP' < ci/opensearch.yaml.tpl > ci/opensearch.yaml)
+	$(HELM) upgrade \
+		--install \
+		--create-namespace \
+		--namespace opensearch \
+		--wait \
+		--timeout $(TIMEOUT) \
+		--set extraEnvs[0].name=OPENSEARCH_INITIAL_ADMIN_PASSWORD,extraEnvs[0].value=Opensearch12345! \
+		--set extraEnvs[1].name=plugins.security.ssl.http.pemcert_filepath,extraEnvs[1].value=http-tls/tls.crt \
+		--set extraEnvs[2].name=plugins.security.ssl.http.pemkey_filepath,extraEnvs[2].value=http-tls/tls.key \
+		opensearch opensearch/opensearch -f ci/opensearch.yaml
+	$(KUBECTL) -n opensearch exec opensearch-cluster-master-0 -c opensearch -- \
+		env JAVA_OPTS="-Xmx256m -Xms128m" \
+		plugins/opensearch-security/tools/securityadmin.sh \
+		-cd config/opensearch-security -icl -nhnv \
+		-cacert config/http-tls/ca.crt -cert config/kirk.pem -key config/kirk-key.pem
+
+# opensearch-dashboards authenticates against keycloak, so lagoon-core must be installed first
+.PHONY: install-opensearch-dashboards
+install-opensearch-dashboards:
+	export INGRESS_IP="$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" && \
+		$$(envsubst '$$INGRESS_IP' < ci/opensearch-dashboards.yaml.tpl > ci/opensearch-dashboards.yaml)
+	$(HELM) upgrade \
+		--install \
+		--namespace opensearch \
+		--wait \
+		--timeout $(TIMEOUT) \
+		--set replicaCount=1 \
+		--set resources.requests.cpu="250m" \
+		--set resources.limits.cpu="1" \
+		--set resources.requests.memory="512Mi" \
+		--set resources.limits.memory="512Mi" \
+		--set-json extraEnvs[0]="$$($(JQ) -nc --arg v "$$($(KUBECTL) -n lagoon-core exec deploy/lagoon-core-keycloak -- sh -c 'K=/opt/keycloak/bin/kcadm.sh; C="--config /tmp/kc.cfg"; $$K config credentials $$C --server http://localhost:8080/auth --realm master --user admin --password "$$KEYCLOAK_ADMIN_PASSWORD" >/dev/null 2>&1 && ID=$$($$K get clients $$C -r lagoon -q clientId=lagoon-opendistro-security --fields id --format csv --noquotes) && $$K get clients/$$ID/client-secret $$C -r lagoon --fields value --format csv --noquotes')" '{name:"OPENSEARCH_CLIENT_SECRET",value:$$v}')" \
+		--set-json extraEnvs[1]='{"name":"OPENSEARCH_COOKIE_PASSWORD","value":"cookiepasswordtestingcookiepasswordtestingcookiepasswordtesting"}' \
+		opensearch-dashboards opensearch/opensearch-dashboards -f ci/opensearch-dashboards.yaml
+
+.PHONY: install-logs-concentrator
+install-logs-concentrator:
+	@$(KUBECTL) create namespace logging 2>/dev/null || true
+	@$(KUBECTL) -n logging apply -f ci/logs-concentrator-certificate-request.yaml
+	$(HELM) upgrade \
+		--install \
+		--create-namespace \
+		--namespace logging \
+		--wait \
+		--timeout $(TIMEOUT) \
+		logs-concentrator ./charts/lagoon-logs-concentrator -f ci/logs-concentrator.yaml
+
+.PHONY: install-logging
+install-logging: install-logs-concentrator
+	@$(KUBECTL) -n logging apply -f ci/logs-dispatcher-certificate-request.yaml
+	$(HELM) dependency build ./charts/lagoon-logging/
+	$(HELM) upgrade \
+		--install \
+		--create-namespace \
+		--namespace logging \
+		--wait \
+		--timeout $(TIMEOUT) \
+		--set "lagoonLogs.rabbitMQUser=lagoon" \
+		--set "lagoonLogs.rabbitMQPassword=$$($(KUBECTL) -n lagoon-core get secret lagoon-core-broker -o json | $(JQ) -r '.data.RABBITMQ_PASSWORD | @base64d')" \
+		logging ./charts/lagoon-logging -f ci/logging.yaml
+
 # generate-ca will generate a CA certificate that will be used to issue certificates
 # this CA certificate can be loaded into a web browser so that certificates don't present warnings
 .PHONY: generate-ca
@@ -590,6 +665,9 @@ endif
 ifeq ($(INSTALL_LAGOON_CORE_DATABASES),true)
 install-lagoon-dependencies: install-mariadb-lagoon-databases
 endif
+ifeq ($(INSTALL_OPENSEARCH),true)
+install-lagoon-dependencies: install-opensearch
+endif
 
 K8UP_V1_REQUESTED := $(findstring v1,$(INSTALL_K8UP_VERSIONS))
 K8UP_V2_REQUESTED := $(findstring v2,$(INSTALL_K8UP_VERSIONS))
@@ -610,6 +688,9 @@ ifeq ($(INSTALL_LAGOON_DEPENDENCIES),true)
 install-lagoon: install-lagoon-dependencies
 endif
 install-lagoon: install-lagoon-core install-lagoon-remote install-lagoon-build-deploy
+ifeq ($(INSTALL_OPENSEARCH),true)
+install-lagoon: install-opensearch-dashboards install-logging
+endif
 
 # this is only used by lint tests at the moment
 .PHONY: install-lagoon-certs
@@ -640,6 +721,10 @@ ifeq (,$(subst ",,$(STABLE_CORE_CHART_VERSION)))
 endif
 endif
 	$(KUBECTL) create namespace lagoon-core 2>/dev/null || true
+ifeq ($(INSTALL_OPENSEARCH),true)
+	@$(KUBECTL) -n opensearch get secret opensearch-http-tls -o json | $(JQ) -r '.data."ca.crt" | @base64d' > ci/opensearch-ca.crt
+	@[ -s ci/opensearch-ca.crt ] || { echo "opensearch-http-tls CA not found, run make install-opensearch first"; exit 1; }
+endif
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
@@ -653,6 +738,11 @@ endif
 		$$([ $(OVERRIDE_PROJECTCLONE_TASK_IMAGE) ] && [ $(INSTALL_STABLE_CORE) != true ] && echo '--set overwriteProjectcloneTaskImage=$(OVERRIDE_PROJECTCLONE_TASK_IMAGE)') \
 		$$([ $(OVERRIDE_BUILD_DEPLOY_DIND_IMAGE) ] && [ $(INSTALL_STABLE_CORE) != true ] && echo '--set buildDeployImage.default.image=$(OVERRIDE_BUILD_DEPLOY_DIND_IMAGE)') \
 		--set api.additionalEnvs.ENABLE_SAVED_HISTORY_EXPORT="true" \
+		$$([ $(INSTALL_OPENSEARCH) = true ] && echo '--set opensearchSync.enabled=true') \
+		$$([ $(INSTALL_OPENSEARCH) = true ] && echo '--set-file opensearchSync.opensearchCACertificate=ci/opensearch-ca.crt') \
+		$$([ $(INSTALL_OPENSEARCH) = true ] && echo '--set elasticsearchURL=https://opensearch-cluster-master.opensearch.svc.cluster.local:9200') \
+		$$([ $(INSTALL_OPENSEARCH) = true ] && echo '--set kibanaURL=http://opensearch-dashboards.opensearch.svc.cluster.local:5601') \
+		$$([ $(INSTALL_OPENSEARCH) = true ] && echo '--set logsDBAdminPassword=Opensearch12345!') \
 		--set "keycloakFrontEndURL=$$([ $(LAGOON_CORE_USE_HTTPS) = true ] && echo "https" || echo "http")://lagoon-keycloak.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \
 		--set "lagoonAPIURL=$$([ $(LAGOON_CORE_USE_HTTPS) = true ] && echo "https" || echo "http")://lagoon-api.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io/graphql" \
 		--set "lagoonUIURL=$$([ $(LAGOON_CORE_USE_HTTPS) = true ] && echo "https" || echo "http")://lagoon-ui.$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}').nip.io" \

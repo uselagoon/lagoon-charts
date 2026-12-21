@@ -1,0 +1,15 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: logs-dispatcher
+spec:
+  secretName: logs-dispatcher-tls
+  isCA: false
+  usages:
+    - client auth
+  commonName: "logs-dispatcher"
+  dnsNames:
+    - "logs-dispatcher"
+  issuerRef:
+    kind: ClusterIssuer
+    name: lagoon-testing-issuer

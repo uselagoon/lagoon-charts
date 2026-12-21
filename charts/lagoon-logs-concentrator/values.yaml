@@ -100,6 +100,11 @@ opensearchAdminUser: "admin"
 
 mTLS: true
 
+# Name of an existing secret (for example one issued by cert-manager)
+# containing ca.crt, tls.crt and tls.key, used instead of tls.caCert,
+# tls.serverCert and tls.serverKey.
+tlsExistingSecret: ""
+
 buffer:
   size: 32Gi
   storageClassName: ""

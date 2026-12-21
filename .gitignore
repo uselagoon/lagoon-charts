@@ -2,6 +2,9 @@
 /test-suite.registry.toml
 certs/
 ci/default-ingress-certificate-request.yaml
+ci/opensearch.yaml
+ci/opensearch-dashboards.yaml
 local-dev/
 kubeconfig.*
 .backup-handler-token
+ci/opensearch-ca.crt

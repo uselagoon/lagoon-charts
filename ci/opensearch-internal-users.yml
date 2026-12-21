@@ -1,0 +1,21 @@
+---
+_meta:
+  type: "internalusers"
+  config_version: 2
+
+admin:
+  hash: "$2a$10$AIuI7A2OERgHXhNRTROh7ei9oeZ3NBndrngohDvbBv/BcvoLlm08K"
+  reserved: true
+  backend_roles:
+  - "admin"
+  description: "Local testing admin user (password: Opensearch12345!)"
+
+kibanaserver:
+  hash: "$2a$10$3sh0UyXPCXBPHVqrP1Y5hOTJkHgT0VMoQ25CWNEErKKsdFnYTtDIe"
+  reserved: true
+  description: "OpenSearch Dashboards server user (password: kibanaserver)"
+
+prometheusexporter:
+  hash: "$2a$10$1W3d0SgPFd2dbWlqQjfITuuqgATvLz6bvHPQ4y.6a2bkPyoDpTvzG"
+  reserved: true
+  description: "Prometheus exporter user (password: prometheusexporter)"

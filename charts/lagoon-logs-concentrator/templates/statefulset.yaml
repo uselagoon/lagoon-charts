@@ -118,7 +118,20 @@ spec:
         name: {{ include "lagoon-logs-concentrator.fullname" . }}-fluent-conf
       - secret:
           defaultMode: 420
+          {{- if .Values.tlsExistingSecret }}
+          secretName: {{ .Values.tlsExistingSecret }}
+          {{- if .Values.mTLS }}
+          items:
+          - key: ca.crt
+            path: ca.crt
+          - key: tls.crt
+            path: server.crt
+          - key: tls.key
+            path: server.key
+          {{- end }}
+          {{- else }}
           secretName: {{ include "lagoon-logs-concentrator.fullname" . }}-tls
+          {{- end }}
         name: {{ include "lagoon-logs-concentrator.fullname" . }}-tls
       - secret:
           defaultMode: 420

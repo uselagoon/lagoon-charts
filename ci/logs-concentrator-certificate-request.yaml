@@ -1,0 +1,16 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: logs-concentrator
+spec:
+  secretName: logs-concentrator-tls
+  isCA: false
+  usages:
+    - server auth
+  commonName: "logs-concentrator"
+  dnsNames:
+    - "logs-concentrator"
+    - "logs-concentrator-lagoon-logs-concentrator.logging.svc"
+  issuerRef:
+    kind: ClusterIssuer
+    name: lagoon-testing-issuer

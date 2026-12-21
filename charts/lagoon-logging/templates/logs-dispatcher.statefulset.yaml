@@ -153,7 +153,18 @@ spec:
       {{- if and .Values.enableDefaultForwarding .Values.forward.mTLS }}
       - secret:
           defaultMode: 420
+          {{- if .Values.forward.tlsExistingSecret }}
+          secretName: {{ .Values.forward.tlsExistingSecret }}
+          items:
+          - key: ca.crt
+            path: ca.crt
+          - key: tls.crt
+            path: client.crt
+          - key: tls.key
+            path: client.key
+          {{- else }}
           secretName: {{ include "lagoon-logging.logsDispatcher.fullname" . }}-tls
+          {{- end }}
         name: {{ include "lagoon-logging.logsDispatcher.fullname" . }}-tls
       {{- end }}
       {{- if .Values.lagoonLogs.broker.tlsCA.enabled }}

@@ -1,0 +1,29 @@
+# Values for installing the logs-concentrator locally, forwarding to the
+# OpenSearch installed by install-opensearch. The forward user and shared key
+# must match ci/logging.yaml.
+opensearchHost: opensearch-cluster-master.opensearch.svc.cluster.local
+opensearchHostPort: "9200"
+opensearchScheme: https
+opensearchTLSVerify: false
+opensearchAdminUser: admin
+opensearchAdminPassword: Opensearch12345!
+mTLS: true
+tlsExistingSecret: logs-concentrator-tls
+forwardSharedKey: lintShared
+users:
+- username: lintUser
+  password: lintPass
+
+serviceMonitor:
+  enabled: false
+metrics:
+  enabled: false
+autoscaling:
+  enabled: false
+replicaCount: 1
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+buffer:
+  size: 4Gi

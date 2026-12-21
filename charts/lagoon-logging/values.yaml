@@ -291,6 +291,10 @@ forward:
   verifyConnectionAtStartup: true
   tlsVerifyHostname: true
   mTLS: true
+  # Name of an existing secret (for example one issued by cert-manager)
+  # containing ca.crt, tls.crt and tls.key, used instead of tls.caCert,
+  # tls.clientCert and tls.clientKey.
+  tlsExistingSecret: ""
 
 # Some cluster services use ephemeral namespaces that cause many indices to be
 # created in elasticsearch. Setting this to true will cause these service logs
