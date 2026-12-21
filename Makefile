@@ -332,7 +332,7 @@ install-ingress: install-certmanager
 		$$([ $(INSTALL_PROMETHEUS) = true ] && echo '--set controller.metrics.serviceMonitor.additionalLabels.release=kube-prometheus') \
 		--version=$(INGRESS_NGINX_VERSION) \
 		ingress-nginx \
-		ingress-nginx/ingress-nginx
+		ingress-nginx/ingress-nginx -f ci/nginx-logformat.yaml
 	export INGRESS_IP="$$($(KUBECTL) -n ingress-nginx get services ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" && \
 		$$(envsubst < ci/default-ingress-certificate-request.yaml.tpl > ci/default-ingress-certificate-request.yaml)
 	$(KUBECTL) --namespace ingress-nginx create -f ci/default-ingress-certificate-request.yaml || true

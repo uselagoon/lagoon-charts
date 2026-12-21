@@ -1,0 +1,29 @@
+controller:
+  config:
+    log-format-upstream: >-
+      {
+      "time": "$time_iso8601",
+      "remote_addr": "$remote_addr",
+      "x-forwarded-for": "$http_x_forwarded_for",
+      "true-client-ip": "$http_true_client_ip",
+      "req_id": "$req_id",
+      "remote_user": "$remote_user",
+      "bytes_sent": $bytes_sent,
+      "request_time": $request_time,
+      "status": "$status",
+      "host": "$host",
+      "request_proto": "$server_protocol",
+      "request_uri": "$uri",
+      "request_query": "$args",
+      "request_length": $request_length,
+      "request_time": $request_time,
+      "request_method": "$request_method",
+      "request_scheme": "$scheme",
+      "http_referer": "$http_referer",
+      "http_user_agent": "$http_user_agent",
+      "namespace": "$namespace",
+      "ingress_name": "$ingress_name",
+      "ingress_controller": "ingress-nginx",
+      "service_name": "$service_name",
+      "service_port": "$service_port"
+      }
