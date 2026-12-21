@@ -222,11 +222,11 @@ jobs:
     - name: Inspect registry PVCs, pods and events
       if: failure()
       run: |
-        kubectl get pvc -A
-        kubectl describe pvc --namespace=registry
-        kubectl describe pods --namespace=registry
-        kubectl get events -A --sort-by=.lastTimestamp
-        kubectl -n local-path-storage logs deployment/local-path-provisioner --tail=200
+        kubectl get pvc -A || true
+        kubectl describe pvc --namespace=registry || true
+        kubectl describe pods --namespace=registry || true
+        kubectl get events -A --sort-by=.lastTimestamp || true
+        kubectl -n local-path-storage logs deployment/local-path-provisioner --tail=200 || true
         df -h /
         free -m
 
