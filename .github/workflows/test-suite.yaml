@@ -44,6 +44,7 @@ jobs:
         limit-access-to-actor: true # Restrict to the user who triggered the workflow
         limit-access-to-users: shreddedbacon,bomoko,rocketeerbkw,smlx # Specific authorized users only
         detached: true
+        wait-timeout-minutes: 1
       continue-on-error: true
 
     - name: Checkout
