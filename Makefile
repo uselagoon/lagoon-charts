@@ -213,14 +213,25 @@ install-metallb:
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
-		--namespace metallb-system  \
+		--namespace metallb-system \
 		--wait \
 		--timeout $(TIMEOUT) \
 		--version=$(METALLB_VERSION) \
 		metallb \
 		metallb/metallb && \
-	$$(envsubst < test-suite.metallb-pool.yaml.tpl > test-suite.metallb-pool.yaml) && \
-	$(KUBECTL) apply -f test-suite.metallb-pool.yaml
+	envsubst < test-suite.metallb-pool.yaml.tpl > test-suite.metallb-pool.yaml && \
+	{ \
+		attempt=1; \
+		while ! $(KUBECTL) apply -f test-suite.metallb-pool.yaml; do \
+			if [ "$$attempt" -ge 12 ]; then \
+				echo "MetalLB configuration failed after $$attempt attempts" >&2; \
+				exit 1; \
+			fi; \
+			echo "MetalLB configuration failed; retrying in 5 seconds" >&2; \
+			attempt=$$((attempt + 1)); \
+			sleep 5; \
+		done; \
+	}
 ifeq ($(INSTALL_PROMETHEUS),true)
 	$(HELM) show crds prometheus-community/kube-prometheus-stack --version $(PROMETHEUS_VERSION) | $(KUBECTL) create -f - || true
 endif
