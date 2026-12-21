@@ -42,16 +42,4 @@ annotations:
   artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/changes: |
     - kind: changed
-      description: Make storageclass and -size configurable for apiDB, broker and keycloakDB
-    - kind: fixed
-      description: fix outdated links/comments
-    - kind: security
-      description: Add migitation for CVE-2026-114938
-    - kind: changed
-      description: support configurable lagoon-core backup schedule
-    - kind: security
-      description: add token variable to backuphandler
-    - kind: changed
-      description: update beta-ui version
-    - kind: changed
-      description: bump chart and app versions for 2.35.0 release
+      description: Make storageclass and size configurable for apiDB, broker and keycloakDB
