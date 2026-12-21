@@ -270,7 +270,13 @@ install-certmanager: generate-ca
 		--set secretTargets.authorizedSecretsAll=true \
 		trust-manager \
 		jetstack/trust-manager
-	$(KUBECTL) create -f test-suite.ca-bundle.yaml || true
+	for i in $$(seq 1 30); do \
+		$(KUBECTL) get bundle public-bundle-lagoon-test-ca >/dev/null 2>&1 && exit 0; \
+		$(KUBECTL) create -f test-suite.ca-bundle.yaml && exit 0; \
+		sleep 2; \
+	done; \
+	echo "failed to create trust-manager bundle"; \
+	exit 1
 
 .PHONY: install-gatekeeper
 install-gatekeeper:
