@@ -348,6 +348,14 @@ install-ingress: install-certmanager
 install-registry: install-gatekeeper
 ifeq ($(INSTALL_UNAUTHENTICATED_REGISTRY),false)
 install-registry: install-ingress
+	$(KUBECTL) create namespace registry || true
+	for i in $$(seq 1 60); do \
+		$(KUBECTL) -n registry get configmap public-bundle-lagoon-test-ca >/dev/null 2>&1 && exit 0; \
+		sleep 2; \
+	done; \
+	echo "timed out waiting for configmap public-bundle-lagoon-test-ca in registry namespace"; \
+	$(KUBECTL) get bundle public-bundle-lagoon-test-ca -o yaml || true; \
+	exit 1
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
