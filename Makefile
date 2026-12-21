@@ -149,7 +149,7 @@ INSTALL_AERGIA = false
 # optionally enable Lagoon Insights
 ENABLE_INSIGHTS = false
 
-TIMEOUT = 30m
+TIMEOUT = 10m
 HELM = helm
 KUBECTL = kubectl
 
