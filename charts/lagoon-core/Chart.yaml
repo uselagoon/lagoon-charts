@@ -39,7 +39,8 @@ dependencies:
 # It should be started afresh for each release
 # Valid supported kinds are added, changed, deprecated, removed, fixed and security
 annotations:
-  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/changes: |
     - kind: changed
       description: add broker checksum to api deployment
+    - kind: changed
+      description: use a separate pre-install hook secret for the api migrate job so the existing api-db secret is preserved on upgrade
