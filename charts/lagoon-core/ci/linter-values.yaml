@@ -86,8 +86,6 @@ keycloak:
 keycloakDB:
   image:
     repository: uselagoon/keycloak-db
-  storage:
-    size: 8Gi
   resources:
     requests:
       cpu: "10m"
@@ -98,8 +96,6 @@ broker:
     enabled: false
   image:
     repository: uselagoon/broker
-  storage:
-    size: 4Gi
   resources:
     requests:
       cpu: "10m"
