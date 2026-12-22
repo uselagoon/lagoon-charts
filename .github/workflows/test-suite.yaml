@@ -44,6 +44,7 @@ jobs:
         limit-access-to-actor: true # Restrict to the user who triggered the workflow
         limit-access-to-users: shreddedbacon,bomoko,rocketeerbkw,smlx # Specific authorized users only
         detached: true
+        wait-timeout-minutes: 1
       continue-on-error: true
 
     - name: Checkout
@@ -87,6 +88,17 @@ jobs:
         REPO_NAME: ${{ github.event.repository.name }}
         PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
 
+    - name: Free up runner disk space and memory
+      if: |
+        (steps.list-changed.outputs.changed == 'true') ||
+        (steps.get-labels.outputs.needsTesting == 'needs-testing') ||
+        (steps.get-labels.outputs.nextRelease == 'next-release')
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+        sudo docker image prune -af || true
+        df -h /
+        free -m
+
     - name: Create kind cluster
       uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1.14.0
       if: |
@@ -99,6 +111,16 @@ jobs:
         node_image: kindest/node:${{ env.KIND_NODE_VERSION }}@${{ env.KIND_NODE_DIGEST }}
         kubectl_version: ${{ env.KIND_NODE_VERSION }}
         config: test-suite.kind-config.yaml
+
+    - name: Wait for cluster storage and system pods
+      if: |
+        (steps.list-changed.outputs.changed == 'true') ||
+        (steps.get-labels.outputs.needsTesting == 'needs-testing') ||
+        (steps.get-labels.outputs.nextRelease == 'next-release')
+      run: |
+        kubectl wait --for=condition=Ready nodes --all --timeout=5m
+        kubectl -n local-path-storage rollout status deployment/local-path-provisioner --timeout=5m
+        kubectl -n kube-system wait --for=condition=Ready pods --all --timeout=5m
 
     - name: Configure registry for containerd
       if: |
@@ -197,6 +219,17 @@ jobs:
         ct install --config ./test-suite-run.ct.yaml --helm-extra-args "--timeout 60m"
 
     # the following steps gather various debug information on test failure
+
+    - name: Inspect registry PVCs, pods and events
+      if: failure()
+      run: |
+        kubectl get pvc -A || true
+        kubectl describe pvc --namespace=registry || true
+        kubectl describe pods --namespace=registry || true
+        kubectl get events -A --sort-by=.lastTimestamp || true
+        kubectl -n local-path-storage logs deployment/local-path-provisioner --tail=200 || true
+        df -h /
+        free -m
 
     - name: Inspect lagoon-test pods
       if: failure()

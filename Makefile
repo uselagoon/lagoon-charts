@@ -149,7 +149,7 @@ INSTALL_AERGIA = false
 # optionally enable Lagoon Insights
 ENABLE_INSIGHTS = false
 
-TIMEOUT = 30m
+TIMEOUT = 10m
 HELM = helm
 KUBECTL = kubectl
 
@@ -213,14 +213,25 @@ install-metallb:
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
-		--namespace metallb-system  \
+		--namespace metallb-system \
 		--wait \
 		--timeout $(TIMEOUT) \
 		--version=$(METALLB_VERSION) \
 		metallb \
 		metallb/metallb && \
-	$$(envsubst < test-suite.metallb-pool.yaml.tpl > test-suite.metallb-pool.yaml) && \
-	$(KUBECTL) apply -f test-suite.metallb-pool.yaml
+	envsubst < test-suite.metallb-pool.yaml.tpl > test-suite.metallb-pool.yaml && \
+	{ \
+		attempt=1; \
+		while ! $(KUBECTL) apply -f test-suite.metallb-pool.yaml; do \
+			if [ "$$attempt" -ge 12 ]; then \
+				echo "MetalLB configuration failed after $$attempt attempts" >&2; \
+				exit 1; \
+			fi; \
+			echo "MetalLB configuration failed; retrying in 5 seconds" >&2; \
+			attempt=$$((attempt + 1)); \
+			sleep 5; \
+		done; \
+	}
 ifeq ($(INSTALL_PROMETHEUS),true)
 	$(HELM) show crds prometheus-community/kube-prometheus-stack --version $(PROMETHEUS_VERSION) | $(KUBECTL) create -f - || true
 endif
@@ -259,7 +270,13 @@ install-certmanager: generate-ca
 		--set secretTargets.authorizedSecretsAll=true \
 		trust-manager \
 		jetstack/trust-manager
-	$(KUBECTL) create -f test-suite.ca-bundle.yaml || true
+	for i in $$(seq 1 30); do \
+		$(KUBECTL) get bundle public-bundle-lagoon-test-ca >/dev/null 2>&1 && exit 0; \
+		$(KUBECTL) create -f test-suite.ca-bundle.yaml && exit 0; \
+		sleep 2; \
+	done; \
+	echo "failed to create trust-manager bundle"; \
+	exit 1
 
 .PHONY: install-gatekeeper
 install-gatekeeper:
@@ -337,6 +354,14 @@ install-ingress: install-certmanager
 install-registry: install-gatekeeper
 ifeq ($(INSTALL_UNAUTHENTICATED_REGISTRY),false)
 install-registry: install-ingress
+	$(KUBECTL) create namespace registry || true
+	for i in $$(seq 1 60); do \
+		$(KUBECTL) -n registry get configmap public-bundle-lagoon-test-ca >/dev/null 2>&1 && exit 0; \
+		sleep 2; \
+	done; \
+	echo "timed out waiting for configmap public-bundle-lagoon-test-ca in registry namespace"; \
+	$(KUBECTL) get bundle public-bundle-lagoon-test-ca -o yaml || true; \
+	exit 1
 	$(HELM) upgrade \
 		--install \
 		--create-namespace \
