@@ -41,6 +41,12 @@ dependencies:
 annotations:
   artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/changes: |
+    - kind: fixed
+      description: Fix securitycontext usage in secret-migration and broker bootstrap jobs
+    - kind: fixed
+      description: fix outdated links/comments
+    - kind: security
+      description: Add migitation for CVE-2026-114938
     - kind: changed
       description: Make storageclass and size configurable for apiDB, broker and keycloakDB
     - kind: changed
