@@ -40,7 +40,9 @@ dependencies:
 # Valid supported kinds are added, changed, deprecated, removed, fixed and security
 annotations:
   artifacthub.io/changes: |
-    - kind: fixed
-      description: fix outdated links/comments
-    - kind: fixed
-      description: docker-host no longer updates EoL amazeeio images
+    - kind: changed
+      description: update lagoon-build-deploy to v0.43.2
+    - kind: changed
+      description: update storage-calculator to v0.9.7
+    - kind: changed
+      description: update insights-remote to v0.0.21
