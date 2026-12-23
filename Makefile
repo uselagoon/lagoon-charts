@@ -164,7 +164,7 @@ METALLB_VERSION = v0.16.2
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=cert-manager
 CERTMANAGER_VERSION = v1.21.3
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=trust-manager
-TRUSTMANAGER_VERSION = v0.19.0
+TRUSTMANAGER_VERSION = v0.26.0
 # renovate: datasource=helm registryUrl=https://open-policy-agent.github.io/gatekeeper/charts depName=gatekeeper
 GATEKEEPER_VERSION = v3.23.1
 # renovate: datasource=helm registryUrl=https://amazeeio.github.io/charts/ depName=aergia
