@@ -21,13 +21,13 @@ type: application
 # time you make changes to the chart and its templates, including the app
 # version.
 # Versions are expected to follow Semantic Versioning (https://semver.org/)
-version: 1.64.0
+version: 1.65.0
 
 # This is the version number of the application being deployed. This version
 # number should be incremented each time you make changes to the application.
 # Versions are not expected to follow Semantic Versioning. They should reflect
 # the version the application is using.
-appVersion: v2.35.0
+appVersion: v2.36.0
 
 dependencies:
 - name: nats
@@ -43,3 +43,9 @@ annotations:
   artifacthub.io/changes: |
     - kind: changed
       description: Make storageclass and size configurable for apiDB, broker and keycloakDB
+    - kind: changed
+      description: bump chart and app versions for 2.36.0 release
+    - kind: changed
+      description: update beta-ui to v0.8.0
+    - kind: changed
+      description: update build deploy image to v2.35.1
