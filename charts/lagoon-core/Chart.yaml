@@ -39,13 +39,6 @@ dependencies:
 # It should be started afresh for each release
 # Valid supported kinds are added, changed, deprecated, removed, fixed and security
 annotations:
-  artifacthub.io/containsSecurityUpdates: "true"
   artifacthub.io/changes: |
     - kind: changed
-      description: Make storageclass and size configurable for apiDB, broker and keycloakDB
-    - kind: changed
-      description: bump chart and app versions for 2.36.0 release
-    - kind: changed
-      description: update beta-ui to v0.8.0
-    - kind: changed
-      description: update build deploy image to v2.35.1
+      description: use a separate pre-install hook secret for the api migrate job so the existing api-db secret is preserved on upgrade
