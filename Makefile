@@ -176,7 +176,7 @@ HARBOR_VERSION = 1.19.4
 # renovate: datasource=helm registryUrl=https://helm.twun.io depName=docker-registry
 DOCKER_REGISTRY_VERSION = 3.0.0
 # renovate: datasource=helm registryUrl=https://jouve.github.io/charts/ depName=mailpit
-MAILPIT_VERSION = 0.39.1
+MAILPIT_VERSION = 0.39.2
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/mariadb
 MARIADB_VERSION = 0.17.1
 # renovate: datasource=docker depName=registry-1.docker.io/cloudpirates/postgres
