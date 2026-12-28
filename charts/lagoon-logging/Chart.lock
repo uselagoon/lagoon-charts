@@ -1,6 +1,6 @@
 dependencies:
 - name: logging-operator
   repository: oci://ghcr.io/kube-logging/helm-charts
-  version: 4.11.4
-digest: sha256:3bb61af0b7c22f126b74d8487a651faf0bb2e5c937c76fb8302a21355d88f826
-generated: "2024-12-31T02:52:40.111452851Z"
+  version: 6.10.0
+digest: sha256:8027014a8fdff98d69ce5f758d5faef6d0ac6f8aca3510313eeb3685e0f4ba16
+generated: "2026-12-14T17:41:07.482631111Z"
