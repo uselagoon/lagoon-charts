@@ -166,7 +166,7 @@ CERTMANAGER_VERSION = v1.21.3
 # renovate: datasource=helm registryUrl=https://charts.jetstack.io depName=trust-manager
 TRUSTMANAGER_VERSION = v0.19.0
 # renovate: datasource=helm registryUrl=https://open-policy-agent.github.io/gatekeeper/charts depName=gatekeeper
-GATEKEEPER_VERSION = v3.23.1
+GATEKEEPER_VERSION = 3.24.0
 # renovate: datasource=helm registryUrl=https://amazeeio.github.io/charts/ depName=aergia
 AERGIA_VERSION = 0.9.1
 # renovate: datasource=helm registryUrl=https://kubernetes.github.io/ingress-nginx depName=ingress-nginx
