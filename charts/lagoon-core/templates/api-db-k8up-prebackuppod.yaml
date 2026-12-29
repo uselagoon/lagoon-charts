@@ -35,6 +35,8 @@ spec:
   fileExtension: .mariadb-database.sql
   pod:
     spec:
+      securityContext:
+        {{- toYaml (coalesce .Values.api.podSecurityContext .Values.podSecurityContext) | nindent 8 }}
       containers:
       - args:
         - sleep
@@ -45,5 +47,7 @@ spec:
         image: uselagoon/database-tools:latest
         imagePullPolicy: Always
         name: api-db-prebackuppod
+        securityContext:
+          {{- toYaml .Values.api.securityContext | nindent 10 }}
 {{- end }}
 {{- end }}

@@ -45,8 +45,12 @@ spec:
     spec:
       serviceAccountName: {{ include "lagoon-core.fullname" . }}-k8up-disable-pvcs
       restartPolicy: OnFailure
+      securityContext:
+        {{- toYaml (coalesce .Values.api.podSecurityContext .Values.podSecurityContext) | nindent 8 }}
       containers:
       - name: runner
+        securityContext:
+          {{- toYaml .Values.api.securityContext | nindent 10 }}
         image: alpine/kubectl:latest
         command:
         - /bin/sh
