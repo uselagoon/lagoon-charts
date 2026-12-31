@@ -90,6 +90,13 @@ Create a default fully qualified app name for api-seeding-job.
 {{- end }}
 
 {{/*
+Create a default fully qualified app name for the api envvar key rotation job.
+*/}}
+{{- define "lagoon-core.apiKeyRotation.fullname" -}}
+{{- include "lagoon-core.fullname" . }}-api-key-rotation
+{{- end }}
+
+{{/*
 Create a default fully qualified app name for api-db.
 */}}
 {{- define "lagoon-core.apiDB.fullname" -}}

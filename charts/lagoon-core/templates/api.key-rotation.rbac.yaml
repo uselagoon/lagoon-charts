@@ -1,0 +1,36 @@
+# allows the key rotation job to wait for the api rollout to complete
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+  labels:
+    {{- include "lagoon-core.api.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+  labels:
+    {{- include "lagoon-core.api.labels" . | nindent 4 }}
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  resourceNames: [{{ include "lagoon-core.api.fullname" . | quote }}]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+  labels:
+    {{- include "lagoon-core.api.labels" . | nindent 4 }}
+subjects:
+- kind: ServiceAccount
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}

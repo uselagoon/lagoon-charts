@@ -43,3 +43,5 @@ annotations:
   artifacthub.io/changes: |
     - kind: changed
       description: add broker checksum to api deployment
+    - kind: added
+      description: support for encrypted variables in api

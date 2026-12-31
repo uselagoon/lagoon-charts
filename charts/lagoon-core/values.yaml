@@ -60,6 +60,21 @@
 # 'lagoonSeedUsername' and 'lagoonSeedPassword' must be set to trigger this feature.
 # The script that is run also assumes that both keycloakFrontEndURL and lagoonAPIURL are set correctly.
 
+# Key used by the API to encrypt environment variable values at rest.
+# If not defined, a random key is generated on install and kept on upgrades.
+# lagoonVarEncryptionKey: change-me
+
+# After every install and upgrade, a job waits for the API rollout to complete and
+# then encrypts any variables that are not yet encrypted. Do not add, change or
+# copy variables until an upgrade that enables encryption or changes the key has
+# finished.
+#
+# To rotate the encryption key, set lagoonVarEncryptionKey to the new key and set
+# lagoonVarEncryptionKeyPrevious to the old key (comma separated for multiple keys).
+# While this is defined, the job also re-encrypts all stored variables with the new key.
+# Once the job has completed, lagoonVarEncryptionKeyPrevious can be removed.
+# lagoonVarEncryptionKeyPrevious: old-key
+
 # lagoonSeedUsername: user@example.com
 # lagoonSeedPassword: password
 # lagoonSeedOrganization: example-org

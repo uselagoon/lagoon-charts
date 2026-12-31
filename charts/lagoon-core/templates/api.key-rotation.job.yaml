@@ -1,0 +1,73 @@
+# Encrypts variables that are still stored as plaintext, and re-encrypts those
+# that use a previous key. API pods from before an install or upgrade may not be
+# able to read the result, so this waits until they are gone.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+  labels:
+    {{- include "lagoon-core.api.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "-3"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      # these must not match the api selector labels, so that this pod does not
+      # receive api traffic or count as an api pod
+      labels:
+        app.kubernetes.io/name: {{ include "lagoon-core.name" . }}
+        app.kubernetes.io/component: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ include "lagoon-core.apiKeyRotation.fullname" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      restartPolicy: Never
+      securityContext:
+        {{- toYaml (coalesce .Values.api.podSecurityContext .Values.podSecurityContext) | nindent 8 }}
+      initContainers:
+        - name: wait-for-api-rollout
+          securityContext:
+            {{- toYaml .Values.api.securityContext | nindent 12 }}
+          image: alpine/kubectl:latest
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              kubectl rollout status -n {{ .Release.Namespace }} deployment/{{ include "lagoon-core.api.fullname" . }} --timeout=15m
+              # rollout status does not wait for replaced pods to finish terminating.
+              # pod-template-hash excludes pods of jobs which use the api labels.
+              while true; do
+                terminating=$(kubectl get pods -n {{ .Release.Namespace }} \
+                  -l 'app.kubernetes.io/name={{ include "lagoon-core.name" . }},app.kubernetes.io/component={{ include "lagoon-core.api.fullname" . }},app.kubernetes.io/instance={{ .Release.Name }},pod-template-hash' \
+                  -o jsonpath='{.items[*].metadata.deletionTimestamp}') && [ -z "$terminating" ] && break
+                echo "waiting for old api pods to terminate"
+                sleep 5
+              done
+      containers:
+        - name: api-key-rotation
+          securityContext:
+            {{- toYaml .Values.api.securityContext | nindent 12 }}
+          image: {{ .Values.api.image.repository }}:{{ coalesce .Values.api.image.tag .Values.imageTag .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: ["node", "-r", "dotenv-extended/config", "dist/helpers/rotate-envvar-key.js"]
+          envFrom:
+            - secretRef:
+                name: {{ include "lagoon-core.api.fullname" . }}
+            - secretRef:
+                name: {{ include "lagoon-core.apiDB.fullname" . }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      {{- with .Values.api.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
